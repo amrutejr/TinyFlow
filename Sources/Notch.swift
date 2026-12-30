@@ -20,6 +20,12 @@ private final class NotchPanel: NSPanel {
     private var simulation: Task<Void,Never>?
     let feedback = Feedback()
 
+    func learned() {
+        guard !recording && !preview else { return }
+        present("Dictionary updated",warning:true)
+        end("Dictionary updated")
+    }
+
     func alert(_ title:String) {
         present(title,warning:true)
         end(title,failed:true)

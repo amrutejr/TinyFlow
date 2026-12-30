@@ -158,19 +158,21 @@ import Carbon
         return nil
     }
 
-    func insert(_ text:String) async -> Delivery {
+    // Keep the exact AX object that received the insertion, including when
+    // the original web element was replaced during transcription.
+    func insert(_ text:String, observe:((@escaping ()->LearningSample?)->Void)? = nil) async -> Delivery {
         // A web framework can replace the field during transcription. Only
         // rebind at the original point in the same window and process.
         if let point, let field, Self.attribute(field,kAXRoleAttribute) == nil,
            let window, let replacement = Self.capture(front:origin,point:point),
            replacement.pointed, replacement.pid == pid,
            let newWindow = replacement.window, CFEqual(window,newWindow) {
-            return await replacement.deliver(text)
+            return await replacement.deliver(text,observe:observe)
         }
-        return await deliver(text)
+        return await deliver(text,observe:observe)
     }
 
-    private func deliver(_ text:String) async -> Delivery {
+    private func deliver(_ text:String, observe:((@escaping ()->LearningSample?)->Void)?) async -> Delivery {
         guard AXIsProcessTrusted(), !IsSecureEventInputEnabled(),
               let active = NSWorkspace.shared.frontmostApplication?.processIdentifier,
               active == pid || active == origin else { return .blocked }
@@ -203,17 +205,31 @@ import Carbon
             guard matches(), let initial else { return false }
             return initial.verifies(text,after:position(),read:read)
         }
+        func finish(_ outcome:Delivery) -> Delivery {
+            if outcome == .verified, let observe, let field, let initial, let count = position()?.count,
+               text.utf16.count <= 2048, Self.editable(field) {
+                let region = CorrectionWindow(start:initial.selection.location,count:count,length:text.utf16.count)
+                observe {
+                    guard matches(), let focused = Self.focused(pid), CFEqual(field,focused),
+                          !Self.secure(field), let now = position(), let total = now.count,
+                          let range = region.range(count:total,selection:now.selection),
+                          let value = read(range), value.utf16.count == range.length else { return nil }
+                    return LearningSample(text:value,caret:now.selection.location-region.start)
+                }
+            }
+            return outcome
+        }
         if let field, let initial, Self.settable(field,kAXSelectedTextAttribute),
            let result = await Insertion.direct(text,before:initial,valid:matches,position:position,read:read,write:{
                AXUIElementSetAttributeValue(field,kAXSelectedTextAttribute as CFString,text as CFString)
            }) {
-            return result
+            return finish(result)
         }
         if let item = pasteItem(), let result = await Insertion.menu(text,board:.general,valid:matches,press:{
             AXUIElementPerformAction(item,kAXPressAction as CFString)
         },changed:changed) {
-            return result
+            return finish(result)
         }
-        return await DeliveryService.deliver(text,valid:matches,changed:changed)
+        return finish(await DeliveryService.deliver(text,valid:matches,changed:changed))
     }
 }

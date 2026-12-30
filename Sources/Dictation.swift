@@ -5,6 +5,32 @@ import Carbon
 @MainActor
 final class Dictation: NSObject, ObservableObject {
     static let shared = Dictation()
+    private let learning = LearningSession()
+    @Published var lastLearned: Rule?
+    @Published var autoLearn = UserDefaults.standard.object(forKey:"learnEdits") as? Bool ?? true {
+        didSet {
+            if !autoLearn { learning.stop() }
+            UserDefaults.standard.set(autoLearn,forKey:"learnEdits")
+        }
+    }
+
+    func undoLearned() {
+        learning.stop()
+        guard let item = lastLearned else { return }
+        rules.removeAll { $0 == item }
+        lastLearned = nil
+    }
+
+    private func observeEdits(_ sample:@escaping ()->LearningSample?) {
+        guard autoLearn else { return }
+        learning.start(original:transcript,sample:sample) { [weak self] item in
+            guard let self, self.autoLearn, Learning.canSave(item,rules:self.rules) else { return }
+            self.rules.append(item)
+            self.lastLearned = item
+            self.notch.learned()
+        }
+    }
+
     @Published var recording = false
     @Published var busy = false
     @Published var status = "Ready to dictate"
@@ -84,6 +110,7 @@ final class Dictation: NSObject, ObservableObject {
     func toggle(global: Bool = false, mode: FnGesture.Mode? = nil) {
         if recording { finish(); return }
         guard !busy else { return }
+        learning.stop()
         if mode == nil { fn.reset() }
         let request = UUID()
         pending = request
@@ -206,7 +233,12 @@ final class Dictation: NSObject, ObservableObject {
                 let fallback = polish && snippet == nil && edited == nil
                 status = fallback ? "Used local text" : "Transcript ready"
                 if shouldInsert {
-                    let outcome = await receiver?.insert(transcript) ?? .blocked
+                    let outcome: Delivery
+                    if let receiver, autoLearn, snippet == nil {
+                        outcome = await receiver.insert(transcript) { sample in self.observeEdits(sample) }
+                    } else {
+                        outcome = await receiver?.insert(transcript) ?? .blocked
+                    }
                     if outcome != .blocked {
                         failed = !outcome.sent
                         status = outcome.label
@@ -237,6 +269,7 @@ final class Dictation: NSObject, ObservableObject {
     @Published var testResult = ""
     func testInsertion() {
         guard !busy, !recording, AXIsProcessTrusted() else { return }
+        learning.stop()
         busy = true
         Task {
             defer { busy = false }

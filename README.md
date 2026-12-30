@@ -26,7 +26,13 @@ Short synthesized cues mark microphone start, recording stop and discard. The st
 
 The optional **Smart cleanup** setting runs locally on English dictation before cloud editing. It handles clear spoken restarts, repeated fragments, fillers, some time and day corrections, and paragraph breaks. Quoted text is treated conservatively. Cloud edits are checked for changes to numbers, negation, links, email addresses, code and known terms. These are heuristics and can miss mistakes. Review the original in History when accuracy matters.
 
-Open a History entry and edit a misheard name or short phrase. Review the proposed replacement, check **Remember**, then save. Matching is case-insensitive. The Dictionary stores only confirmed changes. TinyASR uses up to 48 recent short corrections as on-device vocabulary hints. Names recognized in speech may appear in transcripts sent to Groq when enabled. No audio is used to retrain the model. **Clean again** reapplies the current local rules to the original using your selected language. Saving an edit changes your history entry and keeps its original transcript.
+Open a History entry and edit a misheard name or short phrase. Review the proposed replacement, check **Remember**, then save. Matching is case-insensitive. You can also teach the Dictionary from edits in other apps. TinyASR uses up to 48 recent short corrections as on-device vocabulary hints. Names recognized in speech may appear in transcripts sent to Groq when enabled. No audio is used to retrain the model. **Clean again** reapplies the current local rules to the original using your selected language. Saving an edit changes your history entry and keeps its original transcript.
+
+## Learning from corrections
+
+**Dictionary → Learn spelling from my edits** is on by default. If you dictate “Please message Jonathon today” and change “Jonathon” to “Jonathan” in the destination, pause briefly at the corrected word. A short “Dictionary updated” notice appears when TinyFlow recognizes a spelling change. Undo the latest addition in the menu bar or Dictionary. You can edit or delete any rule.
+
+For up to 30 seconds, TinyFlow checks the inserted range locally in the same focused field. It requires verified insertion, an accessible text range and a stable, isolated spelling change. Changing focus, starting another recording or disabling learning ends the check. It skips snippets, secure fields, long passages over 2,048 UTF-16 units and editors that hide the required text range. It avoids numbers, addresses, common grammatical changes and existing rules. The heuristics may miss corrections or learn an unintended substitution. The comparison is local, and only the learned word pair is saved to the dictionary. Dictation history is controlled separately.
 
 ## Spoken formatting
 

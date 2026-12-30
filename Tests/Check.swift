@@ -4,6 +4,7 @@ import AppKit
 @main struct Check {
     static func main() async throws {
         await checkInsertion()
+        await checkLearning()
         checkIntelligence()
         let board = NSPasteboard.withUniqueName()
         let content = PasteContent("• First\n• Second")

@@ -58,6 +58,9 @@ struct Wave: View {
             if !state.pasteAllowed {
                 Button("Enable automatic typing…") { state.openAccess() }
             }
+            if let item = state.lastLearned, state.rules.contains(item) {
+                Button("Undo last dictionary correction") { state.undoLearned() }
+            }
             Button("Open TinyFlow") { state.showWindow() }
             Button(state.recording ? "Stop dictation" : "Start dictation") { state.toggle(global:true) }.disabled(state.busy)
             if state.recording { Button("Discard recording") { state.finish(cancel:true) } }

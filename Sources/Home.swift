@@ -249,6 +249,20 @@ struct Home: View {
     @ViewBuilder var rules: some View {
         let snippet = page == .snippets
         Text(snippet ? "Say a shortcut on its own to insert a saved message. Snippets expand locally." : "Teach TinyFlow how to spell names and terms. Corrections apply to whole words and phrases.").font(.system(size:15)).foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
+        if !snippet {
+            VStack(alignment:.leading,spacing:10) {
+                Toggle("Learn spelling from my edits",isOn:$state.autoLearn).toggleStyle(.switch).font(.headline)
+                Text("For 30 seconds after a verified insertion, TinyFlow checks the dictated passage in the same field for spelling changes. Corrections stay on this Mac. Turn this off to add words manually.").foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
+                if let item = state.lastLearned, state.rules.contains(item) {
+                    Divider()
+                    HStack {
+                        Text("Learned “" + item.phrase + "” → “" + item.output + "”").foregroundStyle(pine)
+                        Spacer()
+                        Button("Undo") { state.undoLearned() }.buttonStyle(Pill())
+                    }
+                }
+            }.sheetCard()
+        }
         let items = state.rules.filter { $0.snippet == snippet }
         if items.isEmpty {
             VStack(alignment:.leading,spacing:16) {
