@@ -23,8 +23,15 @@ enum SpokenCorrections {
         return patterns.map { try! NSRegularExpression(pattern:$0 + end,options:.caseInsensitive) }
     }()
 
+    // The two clauses must share the same tail. A new topic after "actually"
+    // is not a correction. Restrict the edit to a single sentence or list item.
+    private static let repeatedTail = try! NSRegularExpression(
+        pattern:prefix + number + #"((?: +[\p{L}'’\-]+){1,6})"# + gap +
+            #"(?:no[,. ]+)?(?:actually[,. ]+)?make (?:it|that)[, ]+("# + number + #")\1\b"#,
+        options:.caseInsensitive)
+
     static func resolve(_ input:String) -> String {
-        var text = input
+        var text = repeatedTail.stringByReplacingMatches(in:input,range:NSRange(input.startIndex...,in:input),withTemplate:"$2$1")
         for _ in 0..<8 {
             let last = text
             for (index,regex) in pairs.enumerated() {

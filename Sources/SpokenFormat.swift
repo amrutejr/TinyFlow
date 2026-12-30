@@ -65,10 +65,11 @@ enum SpokenFormat {
             if literal && !boundary && !(inList && cmd.contains("bullet")) { continue }
             let numbered = cmd.hasPrefix("number ")
             if numbered && !inList && !boundary { continue }
+            if numbered && !inList && matches.count == 1 && !text[r.upperBound...].hasPrefix(",") { continue }
             if (cmd.hasPrefix("end ") || cmd == "next item" || cmd == "next point" || cmd == "next number") && !inList { continue }
             if cmd == "line break" && !boundary { continue }
             append(lead)
-            while result.last == "," || result.last == ";" { result.removeLast() }
+            while result.last == "," || result.last == ";" || (inList && result.last == ":") { result.removeLast() }
             let newline = result.isEmpty ? "" : "\n"
             if cmd.contains("paragraph") || cmd.hasPrefix("end ") {
                 pending = result.isEmpty ? "" : "\n\n"

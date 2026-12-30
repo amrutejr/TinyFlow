@@ -45,6 +45,13 @@ enum Intelligence {
         replace(#"\b(I|we|you|he|she|they|the|a|an|my|our|to|and|is|it)(?:,?\s+\1)+\b"#,"$1")
         replace(#"\b(?:two[- ]do|to do|two do)(?=\s+(?:app|list|application|manager|tool)\b)"#,"to-do")
         replace(#"\b(?:tiny flow|tinyflow)\b"#,"TinyFlow")
+        replace(#"(?<![\w.@/])(?:wispr|whisper|risper)[ -]?flow(?![\w@/]|\.\w)"#,"Wispr Flow")
+        replace(#"(?<![\w.@/])tiny[ -]?a\s*s\s*r(?![\w@/]|\.\w)"#,"TinyASR")
+        replace(#"\b(?:groq|grog|grock)(?= (?:api|key|model|cloud|cleanup)\b)"#,"Groq")
+        replace(#"\b(TinyASR and )grog\b"#,"$1Groq")
+        replace(#"\b(can you|could you|I want to|I was|we need to|let['’]s|I think|we should|I would like to)(?:[, ]+\1)+\b"#,"$1")
+        replace(#"\b(?:next|new) bullet(?=book\b|call\b|send\b|check\b|buy\b|add\b|review\b|write\b)"#,"next bullet ")
+        replace(#"\bbulletpoint\b"#,"bullet point")
         text = SpokenCorrections.resolve(text)
         text = text.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !text.isEmpty else { return input }
