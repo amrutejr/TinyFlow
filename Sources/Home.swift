@@ -286,6 +286,7 @@ struct Home: View {
     }
 
     @ViewBuilder var styles: some View {
+        CleanupPreview(state:state)
         Text("Choose how Groq edits your dictation. Automatic uses the destination app to pick a style locally. Your screen and window titles stay private.").foregroundStyle(muted)
         ForEach(Tone.allCases,id:\.self) { tone in
             Button { state.tone = tone } label:{
