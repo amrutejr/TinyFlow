@@ -173,7 +173,7 @@ struct Preferences: View {
         }.sheetCard().disabled(state.busy || state.recording)
         VStack(alignment:.leading,spacing:13) {
             Toggle("Smart cleanup",isOn:$state.smart).toggleStyle(.switch).font(.headline)
-            Text("Say “bullet point”, “next bullet”, “new paragraph” or “start numbered list”. English spelling, formatting and restart cleanup run locally.").foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
+            Text("Say “meet at four, no actually, make it six” or “bullet point” and “next bullet”. Try more offline examples in Writing style.").foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
             Divider()
             Text("Shortcuts").font(.headline)
             shortcut("Dictate and paste on release","Hold fn")

@@ -2,13 +2,26 @@
 
 Dictate into macOS apps with [TinyASR](https://github.com/dkaraush/tinyasr). The included model supports English, Spanish, Italian and Portuguese. Pick one language per recording. No account or network connection is needed for dictation after the build.
 
+## Try the dictation editor
+
+Open **Writing style → Try English smart cleanup** to preview changes locally. Edit the sample or pick another example. The preview applies English cleanup and your dictionary without using the microphone, Groq or History.
+
+| Say this in one recording | Expected local result |
+|---|---|
+| Let’s meet at four. No, actually, make it six. | Let’s meet at 6. |
+| Order 12 boxes. No, wait, make that 15. | Order 15 boxes. |
+| Keep this. Send it now. Scratch that. Save it for later. | Keep this. Save it for later. |
+| Can you, can you please send it? | Can you please send it? |
+
+Corrections work within one recording. “Scratch that” needs a replacement sentence. It never deletes text from a previous recording. Recognition and punctuation can vary by voice and microphone.
+
 ## Menu bar
 
 TinyFlow runs under the waveform icon without a Dock icon. On first launch, choose your permissions in Settings. After that, click the waveform to open Home or Settings. Closing the window keeps dictation running. Start at login is optional. Keep the same app bundle in a stable location to minimize repeat approvals.
 
 ## First run
 
-1. Open TinyFlow → Settings. Allow Microphone and enable TinyFlow in macOS System Settings → Privacy & Security → Accessibility. Add TinyFlow.app with + if missing. After replacing an ad-hoc signed build, you may need to remove the old entry, re-add the app and approve its permissions again.
+1. Open TinyFlow → Settings. Allow Microphone and enable TinyFlow in macOS System Settings → Privacy & Security → Accessibility (called Device Control and Data Access on some systems). Add TinyFlow.app with + if missing. After replacing an ad-hoc signed build, you may need to remove the old entry, re-add the app and approve its permissions again.
 2. In System Settings → Keyboard, set the Fn / Globe action to **Do Nothing**. If Apple's Dictation uses a double press of Fn, choose another shortcut there. TinyFlow leaves system keyboard events intact.
 3. Point at an editable text field in another app, or place the cursor in it. Hold **Fn** until the recording indicator appears, speak, then release to transcribe and paste. A hold starts after 160 ms. A quick single tap does nothing.
 4. For hands-free dictation, **double-tap Fn** with less than 360 ms between taps. Tap Fn once more to finish and paste. The floating checkmark finishes and × discards. The limit is five minutes. When TinyFlow can observe a keyboard shortcut during a hold, it cancels that hold.
@@ -68,6 +81,8 @@ The original clipboard is restored after the paste unless it changes during deli
 
 ## Engineering references
 
+The v0.8 design draws on [FreeFlow’s editing pipeline](https://github.com/zachlatta/freeflow/blob/27d82a67668f4e43f9862907647da3222b5c92bb/Sources/PostProcessingService.swift), [Accio’s example-based editing](https://github.com/anuragmerndev/accio-ai/blob/da0bc94a7d669b74aa10980ef71bddcb2236fcd8/src/accio/polish.py), [LocalFlow’s fallback to local text](https://github.com/Saibhanupalla/LocalFlow/blob/12924f6a34866e037411b080f520a1585b482c2c/Sources/LocalFlow/DictationController.swift) and [VoiceInk’s correction review](https://github.com/Beingpax/VoiceInk/blob/04b5e38f78701be49c655cb4e8fa4b8df5e10318/VoiceInk/Features/Dictionary/AutoLearn/AutoLearnLocalReviewer.swift). TinyFlow implements its own local correction rules, short-lived insertion checks and test examples.
+
 The independent paste implementation draws on the public behavior described in [VoiceInk’s cursor paster](https://github.com/Beingpax/VoiceInk/blob/04b5e38f78701be49c655cb4e8fa4b8df5e10318/VoiceInk/Infrastructure/SystemIntegration/Paste/CursorPaster.swift) and [Handy’s macOS paste implementation](https://github.com/cjpais/Handy/blob/cbde284ecdd9c157a9fea81ee7459b4967f9d840/src-tauri/src/paste_tx/macos.rs). Prompt design references include [VoiceInk templates](https://github.com/Beingpax/VoiceInk/blob/04b5e38f78701be49c655cb4e8fa4b8df5e10318/VoiceInk/Features/Enhancement/Templates/PromptTemplates.swift) and [Handy’s settings](https://github.com/cjpais/Handy/blob/cbde284ecdd9c157a9fea81ee7459b4967f9d840/src-tauri/src/settings.rs#L861).
 
 ## Optional Groq cleanup
@@ -86,9 +101,12 @@ Use macOS 14 or later, Apple's command line tools with Swift 5.10 or later, Git 
 ./build.sh
 open .build/TinyFlow.app
 ./test.sh
+./speech-test.sh
 ```
 
-The first build fetches pinned TinyASR sources and model files from GitHub, builds the Rust static library, compiles Swift, creates the icon and ad-hoc signs the app. Rebuilding can require reauthorizing permissions. Public binary distribution would need separate signing and notarization. Tests check Fn gesture transitions, dictionary and snippet behavior, use a synthetic English sample from macOS Samantha, initialize each supported language and check Groq fixtures without a key or microphone.
+The first build fetches pinned TinyASR sources and model files from GitHub, builds the Rust static library, compiles Swift, creates the icon and ad-hoc signs the app. Rebuilding can require reauthorizing permissions. Public binary distribution would need separate signing and notarization. Tests exercise native text insertion and correction learning, a spoken time correction, Fn gesture transitions, dictionary and snippet behavior, use a synthetic English sample from macOS Samantha, initialize each supported language and check Groq fixtures without a key or microphone.
+
+The optional speech suite generates eight short recordings with the installed Samantha voice and checks their final text after local recognition and cleanup. It needs no microphone access or Groq key. Voice versions can differ across macOS releases.
 
 ## Source map
 
