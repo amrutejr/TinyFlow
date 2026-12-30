@@ -66,6 +66,9 @@ import AppKit
         precondition(request.value(forHTTPHeaderField:"Authorization") == "Bearer dummy")
         let json = try JSONSerialization.jsonObject(with:request.httpBody!) as! [String:Any]
         precondition((json["messages"] as? [[String:String]])?.last?["content"] == "sample")
+        let messages = json["messages"] as! [[String:String]]
+        precondition(messages.first?["role"] == "system" && messages.last?["role"] == "user")
+        precondition(messages.contains { $0["role"] == "assistant" && $0["content"]?.contains("demo to 5") == true })
         let valid = #"{"choices":[{"message":{"content":" Edited. "},"finish_reason":"stop"}]}"#
         precondition(Groq.parse(Data(valid.utf8)) == "Edited.")
         for invalid in ["{}",valid.replacingOccurrences(of:"stop",with:"length"),valid.replacingOccurrences(of:"Edited.",with:"")] {

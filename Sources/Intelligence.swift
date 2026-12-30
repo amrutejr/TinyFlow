@@ -80,10 +80,34 @@ enum Intelligence {
             guard SpokenFormat.structure(local) == SpokenFormat.structure(text) else { return nil }
         }
         if local.hasSuffix("\n") || local.hasSuffix("• ") { return nil }
+        let facts = #"\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|today|tonight|tomorrow|yesterday|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thousand|million|billion|a\.?m|p\.?m)\b|[$€£¥%]"#
+        let technical = #"(?<!\w)(?:--[\w-]+|[\w]+_[\w]+|(?:[\w.-]+/)+[\w.-]+)\b"#
+        guard tokens(text,facts).map({$0.lowercased().replacingOccurrences(of:".",with:"")}) ==
+              tokens(local,facts).map({$0.lowercased().replacingOccurrences(of:".",with:"")}),
+              tokens(text,technical) == tokens(local,technical) else { return nil }
         let negation = #"\b(?:no|not|never|without|cannot)\b|n['’]t\b"#
-        guard tokens(text,negation).count == tokens(local,negation).count else { return nil }
+        // Only discount "no" when the stated replacement survives in the output.
+        let cue = #"\bno[,.!\s]+(?:actually[,.!\s]+(?:make (?:that|it)[,.!\s]+)?|make (?:that|it)[,.!\s]+|I meant?[,.!\s]+)([\p{L}]+)"#
+        var expected = tokens(local,negation).count
+        if let regex = try? NSRegularExpression(pattern:cue,options:.caseInsensitive) {
+            let kept = Set(tokens(text,#"\b\p{L}+\b"#).map { $0.lowercased() })
+            for match in regex.matches(in:local,range:NSRange(local.startIndex...,in:local)) {
+                let word = (local as NSString).substring(with:match.range(at:1)).lowercased()
+                if kept.contains(word) && word.count >= 3 && !["the","not","never","you","can","that","this"].contains(word) {
+                    expected -= 1
+                }
+            }
+        }
+        let negatives = tokens(text,negation).count
+        guard negatives == expected || negatives == tokens(local,negation).count else { return nil }
+        if local.hasSuffix("?") && !text.hasSuffix("?") { return nil }
+        let words = #"\b[\p{L}\d]+\b"#
+        let source = Set(tokens(local,words).map { $0.lowercased() })
+        let output = Set(tokens(text,words).map { $0.lowercased() })
+        if source.count >= 4 && source.intersection(output).count * 3 < source.count { return nil }
+        if source.count >= 2 && source.isDisjoint(with:output) { return nil }
         let lower = text.lowercased()
-        for prefix in ["here is the", "here’s the", "i can’t", "as an ai", "sure, here", "certainly!"] {
+        for prefix in ["here is the", "here’s the", "i can’t", "as an ai", "sure, here", "certainly!", "corrected text:", "transcript:", "edited text:"] {
             if lower.hasPrefix(prefix) && !local.lowercased().hasPrefix(prefix) { return nil }
         }
         // Preserve local aliases when the editor changes their spelling.

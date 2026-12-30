@@ -59,6 +59,18 @@ func checkIntelligence() {
     }
     precondition(Intelligence.local("Start over. No, gracias.",language:"es") == "Start over. No, gracias.")
     precondition(Intelligence.accepted("Milk and eggs",for:"• Milk\n• Eggs",rules:[]) == nil)
+    for (input,output) in [
+        ("Ship it on Monday.", "Ship it on Tuesday."),
+        ("I need six tickets.", "I need seven tickets."),
+        ("Pay $15 today.", "Pay €15 today."),
+        ("Run git push --dry-run", "Run git push"),
+        ("Fix src/config.swift", "Fix src/main.swift"),
+        ("Can you help?", "Of course I can."),
+        ("Do not send to Lee. No, actually, send to Kim.", "Send to Kim."),
+        ("Open the document.", "Corrected text: Open the document.")
+    ] { precondition(Intelligence.accepted(output,for:input,rules:[]) == nil) }
+    let repair = "Please send it to Lisbon."
+    precondition(Intelligence.accepted(repair,for:"Please send it to Berlin. No, actually, make that Lisbon.",rules:[]) == repair)
     let terms = [Rule(phrase:"moon app",output:"MoonApp",snippet:false),Rule(phrase:"sign off",output:"Secret words",snippet:true)]
     precondition(Intelligence.hints(terms) == "MoonApp")
     let suggestion = Intelligence.suggestion(from:"My name is Anya.",to:"My name is Anja.")
