@@ -39,12 +39,7 @@ enum Intelligence {
         replace(#"\b(I|we|you|he|she|they|the|a|an|my|our|to|and|is|it)(?:,?\s+\1)+\b"#,"$1")
         replace(#"\b(?:two[- ]do|to do|two do)(?=\s+(?:app|list|application|manager|tool)\b)"#,"to-do")
         replace(#"\b(?:tiny flow|tinyflow)\b"#,"TinyFlow")
-        // Restrict local self-corrections to like-for-like tokens.
-        let weekday = "(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)"
-        for token in [weekday,#"(?:\d{1,4}(?::\d\d)?(?:\s?[ap]\.?m\.?)?)"#] {
-            let marker = #"[, ]+(?:no,? |sorry,? |I mean,? |actually,? |make that,? )"#
-            replace(#"\b"# + token + marker + "(" + token + #")\b"#,"$1")
-        }
+        text = SpokenCorrections.resolve(text)
         text = text.trimmingCharacters(in:.whitespacesAndNewlines)
         guard !text.isEmpty else { return input }
         if text != input, let first = text.first, first.isLowercase,

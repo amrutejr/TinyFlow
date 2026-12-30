@@ -2,6 +2,22 @@ import Foundation
 
 func checkIntelligence() {
     let cases = [
+        ("Meet at four. No, actually, make it six.", "Meet at 6."),
+        ("Let's meet it for. No, actually, make it six.", "Let's meet at 6."),
+        ("Meet at flow. No, actually, make it six.", "Meet at 6."),
+        ("Meet at 4, no wait 5, no actually 6 after work.", "Meet at 6 after work."),
+        ("Meet at 4 pm, make that 6.", "Meet at 6 pm."),
+        ("Order 12 boxes. No, wait, make that 15.", "Order 15 boxes."),
+        ("Order three tickets, sorry five tickets.", "Order five tickets."),
+        ("Send the invoice on Tuesday, sorry, I mean Thursday, at 5 p.m.", "Send the invoice on Thursday, at 5 p.m."),
+        ("Set it to red. No, make it Blue.", "Set it to blue."),
+        ("We have two. No one else came.", "We have two. No one else came."),
+        ("I have no sixes.", "I have no sixes."),
+        ("No, actually, make it six.", "No, actually, make it six."),
+        ("We meet at Flow.", "We meet at Flow."),
+        ("Do not meet at 6.", "Do not meet at 6."),
+        ("Version 1.2.3, make it 4.", "Version 1.2.3, make it 4."),
+        ("Tomorrow at four or six?", "Tomorrow at four or six?"),
         ("Old idea. Started from again. So, hi, we built a two-do app.", "Hi, we built a to-do app."),
         ("First take. Start over. Final take.", "Final take."),
         ("First take. Start over. Second try. Let me start again. Third try.", "Third try."),
