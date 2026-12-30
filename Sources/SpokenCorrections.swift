@@ -64,6 +64,29 @@ enum SpokenCorrections {
             }
             if text == last { break }
         }
+        return discardSentence(text)
+    }
+
+    // Only erase a sentence inside the current recording. Require replacement
+    // speech and explicit boundaries so "don't scratch that" remains literal.
+    private static func discardSentence(_ input:String) -> String {
+        guard input.localizedCaseInsensitiveContains("scratch that") else { return input }
+        let marker = try! NSRegularExpression(pattern:#"[.!?,…—]+[ \t]+(?:no,? )?scratch that[.!?,…—]+[ \t]+(?=[\p{L}]+[ \t]+[\p{L}])"#,options:.caseInsensitive)
+        let boundary = try! NSRegularExpression(pattern:#"(?:[.!?]+[ \t]+|\n+)"#)
+        var text = input
+        for _ in 0..<8 {
+            guard let cut = marker.firstMatch(in:text,range:NSRange(text.startIndex...,in:text)) else { break }
+            let before = NSRange(location:0,length:cut.range.location)
+            let start = boundary.matches(in:text,range:before).last.map { NSMaxRange($0.range) } ?? 0
+            let old = (text as NSString).substring(with:NSRange(location:start,length:before.length-start))
+            if old.range(of:#"\b(?:bullet|new (?:line|paragraph)|next item|https?)\b"#,options:[.caseInsensitive,.regularExpression]) != nil { break }
+            let prefix = (text as NSString).substring(to:start)
+            var next = (text as NSString).substring(from:NSMaxRange(cut.range))
+            if let first = next.first, first.isLowercase, next.dropFirst().first?.isUppercase != true {
+                next = first.uppercased() + next.dropFirst()
+            }
+            text = prefix + next
+        }
         return text
     }
 }

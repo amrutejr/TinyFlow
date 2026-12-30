@@ -2,6 +2,11 @@ import Foundation
 
 func checkIntelligence() {
     let cases = [
+        ("Keep this. Send it now. Scratch that. Save it for later.", "Keep this. Save it for later."),
+        ("I am free, scratch that, I will call you.", "I will call you."),
+        ("Don't scratch that, it belongs to me.", "Don't scratch that, it belongs to me."),
+        ("Send the draft. Scratch that.", "Send the draft. Scratch that."),
+        ("Meet at four, scratch that, seven.", "Meet at 7."),
         ("Let's build a Risper flow competitor.", "Let's build a Wispr Flow competitor."),
         ("I'm using Whisper Flow and tinyflow, with tiny ASR and Grog.", "I'm using Wispr Flow and TinyFlow, with TinyASR and Groq."),
         ("Please send three tickets to Sam. Actually, make that five tickets to Sam.", "Please send five tickets to Sam."),
