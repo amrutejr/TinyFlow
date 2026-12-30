@@ -78,6 +78,9 @@ func checkIntelligence() {
     precondition(Intelligence.accepted(repair,for:"Please send it to Berlin. No, actually, make that Lisbon.",rules:[]) == repair)
     let terms = [Rule(phrase:"moon app",output:"MoonApp",snippet:false),Rule(phrase:"sign off",output:"Secret words",snippet:true)]
     precondition(Intelligence.hints(terms) == "MoonApp")
+    let spelling = [Rule(phrase:"jonn",output:"John",snippet:false)]
+    let protected = "jonn@example.org https://site.test/jonn src/jonn.swift jonn.com"
+    precondition(Rule.correct("Ask jonn at " + protected,rules:spelling) == "Ask John at " + protected)
     let suggestion = Intelligence.suggestion(from:"My name is Anya.",to:"My name is Anja.")
     precondition(suggestion?.phrase == "Anya" && suggestion?.output == "Anja")
     precondition(Intelligence.suggestion(from:"Keep this.",to:"Keep this.") == nil)

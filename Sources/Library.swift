@@ -27,8 +27,12 @@ struct Rule: Codable, Identifiable, Equatable {
         guard !words.isEmpty else { return text }
         let pattern = words.map { NSRegularExpression.escapedPattern(for:$0.phrase) }.joined(separator:"|")
         guard let regex = try? NSRegularExpression(pattern:#"(?<![\p{L}\p{N}_])(?:"# + pattern + #")(?![\p{L}\p{N}_])"#,options:.caseInsensitive) else { return text }
+        // Dictionary corrections should not rewrite addresses, paths or code.
+        let protected = try! NSRegularExpression(pattern:#"(?i)https?://\S+|[\w.+-]+@[\w.-]+\.\w+|(?:[\w.-]+/)+[\w.-]+|[\w-]+(?:\.[\w-]+)+|\x60[^\x60]*\x60"#)
+        let ranges = protected.matches(in:text,range:NSRange(text.startIndex...,in:text)).map(\.range)
         let out = NSMutableString(string:text)
         for match in regex.matches(in:text,range:NSRange(text.startIndex...,in:text)).reversed() {
+            guard !ranges.contains(where:{ NSIntersectionRange($0,match.range).length > 0 }) else { continue }
             let key = out.substring(with:match.range)
             if let rule = words.first(where:{ $0.phrase.caseInsensitiveCompare(key) == .orderedSame }) {
                 out.replaceCharacters(in:match.range,with:rule.output)
