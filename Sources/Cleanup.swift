@@ -80,7 +80,7 @@ enum Groq {
         Read the entire passage before editing. A later correction can refer back across a period or pause. When the speaker unmistakably replaces a detail, keep the last intended value in the original sentence and discard the abandoned detail and repair words. For a restart, keep the new take. Preserve genuine alternatives, emphatic repetitions, uncertainty and negative instructions. If unsure, keep both thoughts.
         Fix misheard word breaks, likely homophones, spelling and grammar only when supported by context. Remove hesitation sounds, stutters and false starts. Keep the meaning, voice and level of detail. Preserve proper nouns, amounts, times, dates, identifiers, URLs, filenames and command flags. Never invent a recipient, signature, deadline, heading or answer.
         Respect existing line breaks, blank lines, indentation and list markers. Keep commands about formatting literal when the speaker is discussing them. Leave short replies and fragments short. Use normal punctuation, without Markdown wrappers or commentary.
-        \(tone.instruction)
+        \(tone.resolved(for:nil).instruction)
         """
         // Synthetic pairs only. Never append history or the user's full dictionary.
         let examples = [

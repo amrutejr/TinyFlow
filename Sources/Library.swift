@@ -39,12 +39,31 @@ struct Rule: Codable, Identifiable, Equatable {
 }
 
 enum Tone: String, CaseIterable {
-    case natural = "Natural", casual = "Casual", professional = "Professional", concise = "Concise"
+    case automatic = "Automatic", natural = "Natural", casual = "Casual", professional = "Professional", concise = "Concise", technical = "Technical"
+
+    // Only a style instruction goes to the remote editor. No application
+    // identifier, page title, document contents or clipboard data is sent.
+    func resolved(for bundle:String?) -> Tone {
+        guard self == .automatic else { return self }
+        switch bundle?.lowercased() {
+        case "com.apple.mail", "com.microsoft.outlook", "com.readdle.smartemail-macos",
+             "com.superhuman.electron", "org.mozilla.thunderbird": return .professional
+        case "com.apple.ichat", "com.tinyspeck.slackmacgap", "com.hnc.discord",
+             "net.whatsapp.whatsapp", "ru.keepcoder.telegram", "org.whispersystems.signal-desktop": return .casual
+        case "com.apple.dt.xcode", "com.microsoft.vscode", "com.todesktop.230313mzl4w4u92",
+             "com.apple.terminal", "com.googlecode.iterm2", "dev.zed.zed", "com.openai.codex",
+             "com.mitchellh.ghostty", "com.sublimetext.4": return .technical
+        default: return .natural
+        }
+    }
+
     var instruction: String {
         switch self {
+        case .automatic: return "Use a casual tone in chat, professional wording in mail and technical wording in code editors. Use Natural elsewhere."
+        case .technical: return "Keep code, prompts, commands, flags and case-sensitive terms exact. Avoid adding punctuation to a command."
         case .natural: return "Preserve the speaker’s voice and phrasing."
-        case .casual: return "Use a warm conversational tone and contractions."
-        case .professional: return "Use polished, professional wording and complete sentences."
+        case .casual: return "Keep chat messages conversational. Preserve short replies and use contractions naturally."
+        case .professional: return "Use clear, professional sentences. Keep dictated greetings and sign-offs without inventing any."
         case .concise: return "Make the wording brief while retaining all meaningful details."
         }
     }

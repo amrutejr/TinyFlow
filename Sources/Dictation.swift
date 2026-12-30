@@ -55,7 +55,7 @@ final class Dictation: NSObject, ObservableObject {
     @Published var rules: [Rule] = LocalStore.read("rules",fallback:[]) {
         didSet { LocalStore.save(rules,as:"rules") }
     }
-    @Published var tone = Tone(rawValue:UserDefaults.standard.string(forKey:"tone") ?? "") ?? .natural {
+    @Published var tone = Tone(rawValue:UserDefaults.standard.string(forKey:"tone") ?? "") ?? .automatic {
         didSet { UserDefaults.standard.set(tone.rawValue,forKey:"tone") }
     }
     @Published var saveHistory = UserDefaults.standard.bool(forKey:"keepHistory") {
@@ -205,7 +205,8 @@ final class Dictation: NSObject, ObservableObject {
         let useSmart = smart
         let lang = language
         let polish = cloud && !needsUnlock
-        let style = tone
+        let targetID = receiver.flatMap { NSRunningApplication(processIdentifier:$0.pid)?.bundleIdentifier }
+        let style = tone.resolved(for:targetID)
         let savedRules = rules
         Task {
             var failed = true
