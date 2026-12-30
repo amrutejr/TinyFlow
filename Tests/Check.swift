@@ -72,10 +72,21 @@ import AppKit
             precondition(Groq.parse(Data(invalid.utf8)) == nil)
         }
         let engine = Engine()
+        await engine.prepare()
+        precondition(Intelligence.vocabulary(rules,language:"en").contains("TinyFlow"))
+        precondition(!Intelligence.vocabulary(rules,language:"en").contains("Thanks!"))
+        precondition(Intelligence.vocabulary([],language:"es").isEmpty)
         let file = URL(fileURLWithPath:CommandLine.arguments[1])
         let result = try await engine.transcribe(file,language:"en",hints:"Sarah, TinyFlow")
         print(result)
         precondition(result.lowercased().contains("meeting"))
+        if CommandLine.arguments.count > 2 {
+            let example = try await engine.transcribe(URL(fileURLWithPath:CommandLine.arguments[2]),language:"en",
+                                                       hints:Intelligence.vocabulary([],language:"en"))
+            let cleaned = Intelligence.local(example,language:"en")
+            print("Speech correction sample →",cleaned)
+            precondition(cleaned.contains("6") && !cleaned.lowercased().contains("actually"))
+        }
         for language in ["es","it","pt"] {
             _ = try await engine.transcribe(file,language:language)
         }

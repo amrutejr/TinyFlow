@@ -19,7 +19,18 @@ actor Engine {
         return ptr
     }
 
+    // Load during recording so the first Fn release does not pay the model load cost.
+    func prepare() { _ = try? load() }
+
     func transcribe(_ url: URL, language: String, hints: String = "") throws -> String {
+        let first = try decode(url,language:language,hints:hints,padded:true)
+        // TinyASR's voice detector can reject short utterances depending on
+        // the frame alignment. Retry the original samples only if nothing survived.
+        if !first.isEmpty { return first }
+        return try decode(url,language:language,hints:hints,padded:false)
+    }
+
+    private func decode(_ url:URL,language:String,hints:String,padded:Bool) throws -> String {
         let file = try AVAudioFile(forReading:url)
         let format = file.processingFormat
         guard format.sampleRate == 16000, format.channelCount == 1,
@@ -40,12 +51,22 @@ actor Engine {
                 words += try JSONDecoder().decode([Word].self,from:data).map { $0.text }
             }
         }
+        // Give the voice detector context at a hard recording boundary. These
+        // are silence samples, not extra microphone time before or after Fn.
+        func silence(_ frames:Int) throws {
+            [Float](repeating:0,count:frames).withUnsafeBufferPointer {
+                tinyasr_file_push(session,$0.baseAddress,$0.count)
+            }
+            try drain()
+        }
+        if padded { try silence(1600) }
         while file.framePosition < file.length {
             try file.read(into:buffer,frameCount:buffer.frameCapacity)
             guard buffer.frameLength > 0, let samples = buffer.floatChannelData?[0] else { throw SpeechError.audio }
             tinyasr_file_push(session,samples,Int(buffer.frameLength))
             try drain()
         }
+        if padded { try silence(5600) }
         tinyasr_file_finish(session)
         try drain()
         return words.joined(separator:" ").trimmingCharacters(in:.whitespacesAndNewlines)

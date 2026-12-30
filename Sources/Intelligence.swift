@@ -13,6 +13,12 @@ enum Intelligence {
         }.prefix(48).joined(separator:", ")
     }
 
+    static func vocabulary(_ rules:[Rule], language:String) -> String {
+        let personal = hints(rules)
+        guard language == "en" else { return personal }
+        return [personal,"TinyFlow, Wispr Flow, TinyASR, Groq, GitHub, ChatGPT"].filter { !$0.isEmpty }.joined(separator:", ")
+    }
+
     static func local(_ raw:String, language:String) -> String {
         let input = raw.trimmingCharacters(in:.whitespacesAndNewlines)
         guard language == "en", !input.isEmpty else { return input }

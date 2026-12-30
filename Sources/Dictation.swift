@@ -139,6 +139,7 @@ final class Dictation: NSObject, ObservableObject {
                 mic.isMeteringEnabled = true
                 guard mic.record() else { throw SpeechError.audio }
                 recorder = mic
+                Task(priority:.userInitiated) { await engine.prepare() }
                 seconds = 0
                 busy = false
                 recording = true
@@ -213,7 +214,7 @@ final class Dictation: NSObject, ObservableObject {
                 notch.end(status,failed:failed)
             }
             do {
-                let raw = try await engine.transcribe(file,language:lang,hints:Intelligence.hints(savedRules))
+                let raw = try await engine.transcribe(file,language:lang,hints:Intelligence.vocabulary(savedRules,language:lang))
                 try? FileManager.default.removeItem(at:file)
                 guard !raw.isEmpty else { status = "No speech detected"; return }
                 var edited: String?
