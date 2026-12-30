@@ -1,0 +1,53 @@
+import AVFoundation
+
+enum SpeechError: Error { case audio, engine }
+
+// Keep all calls into the model serialized and off the UI thread.
+actor Engine {
+    private var model: OpaquePointer?
+    deinit { tinyasr_free(model) }
+
+    private func load() throws -> OpaquePointer {
+        if let model { return model }
+        guard let root = Bundle.main.resourceURL else { throw SpeechError.engine }
+        var error = [CChar](repeating:0,count:512)
+        guard let ptr = tinyasr_load_file(root.appendingPathComponent("speech.tzf").path,
+                                          root.appendingPathComponent("vad.onnx").path,&error,512)
+        else { throw SpeechError.engine }
+        tinyasr_set_threads(ptr,4)
+        model = ptr
+        return ptr
+    }
+
+    func transcribe(_ url: URL, language: String, hints: String = "") throws -> String {
+        let file = try AVAudioFile(forReading:url)
+        let format = file.processingFormat
+        guard format.sampleRate == 16000, format.channelCount == 1,
+              file.length > 0, file.length <= 16000 * 310,
+              let buffer = AVAudioPCMBuffer(pcmFormat:format,frameCapacity:16000)
+        else { throw SpeechError.audio }
+        var error = [CChar](repeating:0,count:512)
+        guard let session = tinyasr_file_new(try load(),language,4,&error,512) else { throw SpeechError.engine }
+        defer { tinyasr_file_free(session) }
+        if !hints.isEmpty {
+            tinyasr_file_set_context(session,hints,nil,nil,1.2)
+        }
+        struct Word: Decodable { let text: String }
+        var words = [String]()
+        func drain() throws {
+            while let result = tinyasr_file_next(session) {
+                let data = Data(bytes:result,count:strlen(result))
+                words += try JSONDecoder().decode([Word].self,from:data).map { $0.text }
+            }
+        }
+        while file.framePosition < file.length {
+            try file.read(into:buffer,frameCount:buffer.frameCapacity)
+            guard buffer.frameLength > 0, let samples = buffer.floatChannelData?[0] else { throw SpeechError.audio }
+            tinyasr_file_push(session,samples,Int(buffer.frameLength))
+            try drain()
+        }
+        tinyasr_file_finish(session)
+        try drain()
+        return words.joined(separator:" ").trimmingCharacters(in:.whitespacesAndNewlines)
+    }
+}

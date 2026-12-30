@@ -1,0 +1,83 @@
+import Foundation
+import AppKit
+
+@main struct Check {
+    static func main() async throws {
+        await checkInsertion()
+        checkIntelligence()
+        let board = NSPasteboard.withUniqueName()
+        let content = PasteContent("• First\n• Second")
+        let item = NSPasteboardItem()
+        precondition(item.setDataProvider(content,forTypes:[.string]))
+        board.clearContents()
+        precondition(board.writeObjects([item]))
+        precondition(!content.read)
+        precondition(board.string(forType:.string) == "• First\n• Second")
+        precondition(content.read)
+        board.releaseGlobally()
+        precondition(Delivery.requested.label != "Inserted")
+        precondition(Delivery.uncertain.label != "Inserted")
+        print("Passed deferred clipboard transfer, line breaks and receipt checks.")
+        let screen = CGRect(x:0,y:0,width:1440,height:900)
+        let usable = CGRect(x:0,y:60,width:1440,height:810)
+        let notch = NotchLayout(screen:screen,visible:usable,safeTop:32,cutoutWidth:184,bottom:false)
+        precondition(notch.attached && notch.frame.maxY == 900 && notch.inset == 32)
+        let flat = NotchLayout(screen:screen,visible:usable,safeTop:0,cutoutWidth:0,bottom:false)
+        precondition(!flat.attached && usable.contains(flat.frame) && flat.frame.midX == screen.midX)
+        let bottom = NotchLayout(screen:screen,visible:usable,safeTop:32,cutoutWidth:184,bottom:true)
+        precondition(!bottom.attached && bottom.frame.minY == 80)
+        for cue in Cue.allCases {
+            let sound = NSSound(data:cue.audio)!
+            precondition(sound.duration > 0.08 && sound.duration < 0.16)
+        }
+        precondition(Set(Cue.allCases.map { $0.audio }).count == 3)
+        print("Passed notch positioning and sound decoding tests.")
+        var fn = FnGesture()
+        precondition(fn.press(at:0) == nil)
+        precondition(fn.held() == .start(.hold))
+        precondition(fn.release(at:1) == .finish)
+        precondition(fn.release(at:1.1) == nil)
+        precondition(fn.press(at:2) == nil)
+        precondition(fn.release(at:2.1) == nil)
+        precondition(fn.held() == nil)
+        precondition(fn.press(at:2.24) == .start(.handsFree))
+        precondition(fn.release(at:2.33) == nil)
+        precondition(fn.active)
+        precondition(fn.press(at:4) == nil)
+        precondition(fn.release(at:4.1) == .finish)
+        precondition(!fn.active)
+        precondition(fn.press(at:5) == nil)
+        precondition(fn.chord() == nil)
+        precondition(fn.held() == nil)
+        precondition(fn.release(at:5.2) == nil)
+        precondition(fn.press(at:6) == nil)
+        precondition(fn.held() == .start(.hold))
+        precondition(fn.chord() == .discard)
+        precondition(!fn.active)
+        let rules = [Rule(phrase:"tiny flow",output:"TinyFlow",snippet:false),
+                     Rule(phrase:"tiny",output:"TINY",snippet:false),
+                     Rule(phrase:"my sign off",output:"Thanks!",snippet:true)]
+        precondition(Rule.correct("Tiny flow, tiny and tinyman",rules:rules) == "TinyFlow, TINY and tinyman")
+        precondition(Rule.expand("My sign off.",rules:rules) == "Thanks!")
+        precondition(Rule.expand("Change my sign off.",rules:rules) == nil)
+        print("Passed Fn hold, double-tap, stop, chord and text replacement tests.")
+        let request = try Groq.request("sample",key:"dummy")
+        precondition(request.value(forHTTPHeaderField:"Authorization") == "Bearer dummy")
+        let json = try JSONSerialization.jsonObject(with:request.httpBody!) as! [String:Any]
+        precondition((json["messages"] as? [[String:String]])?.last?["content"] == "sample")
+        let valid = #"{"choices":[{"message":{"content":" Edited. "},"finish_reason":"stop"}]}"#
+        precondition(Groq.parse(Data(valid.utf8)) == "Edited.")
+        for invalid in ["{}",valid.replacingOccurrences(of:"stop",with:"length"),valid.replacingOccurrences(of:"Edited.",with:"")] {
+            precondition(Groq.parse(Data(invalid.utf8)) == nil)
+        }
+        let engine = Engine()
+        let file = URL(fileURLWithPath:CommandLine.arguments[1])
+        let result = try await engine.transcribe(file,language:"en",hints:"Sarah, TinyFlow")
+        print(result)
+        precondition(result.lowercased().contains("meeting"))
+        for language in ["es","it","pt"] {
+            _ = try await engine.transcribe(file,language:language)
+        }
+        print("Passed Groq fixtures, English transcription and decoder initialization for es, it, pt.")
+    }
+}
