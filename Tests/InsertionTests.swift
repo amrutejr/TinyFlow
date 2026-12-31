@@ -1,6 +1,14 @@
 import AppKit
 
 @MainActor func checkInsertion() async {
+    var activity = InputRevision()
+    let atRelease = activity
+    precondition(activity.mayDeliver(since:atRelease))
+    activity.advance()
+    precondition(!activity.mayDeliver(since:atRelease))
+    activity.advance()
+    precondition(!activity.mayDeliver(since:atRelease))
+    precondition(activity.mayDeliver(since:activity))
     _ = NSApplication.shared
     let field = NSTextView(frame:NSRect(x:0,y:0,width:500,height:240))
     field.isRichText = false

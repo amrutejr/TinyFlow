@@ -4,6 +4,7 @@ import Carbon
 // Modifier state can be available even when the session event tap is not.
 // Merge both sources before feeding the gesture state machine.
 @MainActor final class FnMonitor {
+    private(set) var inputRevision = InputRevision()
     private var local: Any?
     private var global: Any?
     private var poller: Timer?
@@ -39,7 +40,10 @@ import Carbon
         poll()
     }
 
-    @objc private func resetJoin() { TextTarget.clearJoin() }
+    @objc private func resetJoin() {
+        inputRevision.advance()
+        TextTarget.clearJoin()
+    }
     @objc private func suspend() {
         resetJoin()
         suspended = true

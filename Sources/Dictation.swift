@@ -198,6 +198,7 @@ final class Dictation: NSObject, ObservableObject {
         notch.processing("Transcribing…")
         let clipboardRevision = NSPasteboard.general.changeCount
         let shouldInsert = insertRequested
+        let releaseRevision = fn.inputRevision
         // Bind to the box under the pointer at release, before any network delay.
         let front = NSWorkspace.shared.frontmostApplication?.processIdentifier ?? getpid()
         let point = CGEvent(source:nil)?.location
@@ -239,6 +240,11 @@ final class Dictation: NSObject, ObservableObject {
                 let fallback = polish && snippet == nil && edited == nil
                 status = fallback ? "Used local text" : "Transcript ready"
                 if shouldInsert {
+                    guard fn.inputRevision.mayDeliver(since:releaseRevision) else {
+                        status = "Input changed · Saved in History"
+                        failed = true
+                        return
+                    }
                     let join = useSmart && lang == "en" && style != .technical && snippet == nil
                     let outcome: Delivery
                     if let receiver, autoLearn, snippet == nil {

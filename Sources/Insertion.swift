@@ -1,5 +1,13 @@
 import Cocoa
 
+/// A revision records only that an interaction occurred. No key or pointer
+/// data is retained. An app switch and return also invalidate a pending paste.
+struct InputRevision: Equatable {
+    private var revision: UInt64 = 0
+    mutating func advance() { revision &+= 1 }
+    func mayDeliver(since release:Self) -> Bool { self == release }
+}
+
 /// Read only the caret, length and newly inserted range. Never replace the document.
 struct EditorPosition: Equatable {
     let selection: NSRange

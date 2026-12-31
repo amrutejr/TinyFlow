@@ -249,11 +249,15 @@ import Carbon
            }) {
             return finish(result)
         }
-        if let item = pasteItem(), let result = await Insertion.menu(text,board:.general,valid:matches,press:{
+        // A menu lookup can be slow. Recheck the caret just before dispatch.
+        func stillAtCaret() -> Bool {
+            matches() && (initial == nil || position() == initial)
+        }
+        if let item = pasteItem(), let result = await Insertion.menu(text,board:.general,valid:stillAtCaret,press:{
             AXUIElementPerformAction(item,kAXPressAction as CFString)
         },changed:changed) {
             return finish(result)
         }
-        return finish(await DeliveryService.deliver(text,valid:matches,changed:changed))
+        return finish(await DeliveryService.deliver(text,valid:stillAtCaret,changed:changed))
     }
 }
