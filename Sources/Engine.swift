@@ -22,15 +22,15 @@ actor Engine {
     // Load during recording so the first Fn release does not pay the model load cost.
     func prepare() { _ = try? load() }
 
-    func transcribe(_ url: URL, language: String, hints: String = "") throws -> String {
-        let first = try decode(url,language:language,hints:hints,padded:true)
+    func transcribe(_ url: URL, language: String, hints: String = "", nearby:[String] = []) throws -> String {
+        let first = try decode(url,language:language,hints:hints,nearby:nearby,padded:true)
         // TinyASR's voice detector can reject short utterances depending on
         // the frame alignment. Retry the original samples only if nothing survived.
         if !first.isEmpty { return first }
-        return try decode(url,language:language,hints:hints,padded:false)
+        return try decode(url,language:language,hints:hints,nearby:nearby,padded:false)
     }
 
-    private func decode(_ url:URL,language:String,hints:String,padded:Bool) throws -> String {
+    private func decode(_ url:URL,language:String,hints:String,nearby:[String],padded:Bool) throws -> String {
         let file = try AVAudioFile(forReading:url)
         let format = file.processingFormat
         guard format.sampleRate == 16000, format.channelCount == 1,
@@ -40,7 +40,9 @@ actor Engine {
         var error = [CChar](repeating:0,count:512)
         guard let session = tinyasr_file_new(try load(),language,4,&error,512) else { throw SpeechError.engine }
         defer { tinyasr_file_free(session) }
-        if !hints.isEmpty {
+        if !nearby.isEmpty {
+            tinyasr_file_set_context(session,hints,nearby.joined(separator:", "),nil,1.2)
+        } else if !hints.isEmpty {
             tinyasr_file_set_context(session,hints,nil,nil,1.2)
         }
         struct Word: Decodable { let text: String }

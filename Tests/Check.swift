@@ -103,7 +103,7 @@ import AppKit
         precondition(!Intelligence.vocabulary(rules,language:"en").contains("Thanks!"))
         precondition(Intelligence.vocabulary([],language:"es").isEmpty)
         let file = URL(fileURLWithPath:CommandLine.arguments[1])
-        let result = try await engine.transcribe(file,language:"en",hints:"Sarah, TinyFlow")
+        let result = try await engine.transcribe(file,language:"en",hints:"Sarah, TinyFlow",nearby:["Sarah"])
         print(result)
         precondition(result.lowercased().contains("meeting"))
         if CommandLine.arguments.count > 2 {

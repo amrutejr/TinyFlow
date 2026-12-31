@@ -1,6 +1,13 @@
 import Foundation
 
 func checkIntelligence() {
+    let nearby = Intelligence.nearbyTerms("Please ask Zoë about SwiftUI and Zoë. Skip42 https://Private.test Jane@example.org")
+    precondition(nearby == ["Zoë","SwiftUI"])
+    precondition(Intelligence.nearbyTerms("Secret: PrivateValue").isEmpty)
+    precondition(Intelligence.nearbyTerms("lowercase only").isEmpty)
+    let ranked = [Rule(phrase:"zoe",output:"Zoë",snippet:false),Rule(phrase:"max",output:"Max",snippet:false)]
+    precondition(Intelligence.hints(ranked,nearby:nearby) == "Zoë, Max")
+    precondition(Intelligence.hints(ranked) == "Max, Zoë")
     let cases = [
         ("Keep this. Send it now. Scratch that. Save it for later.", "Keep this. Save it for later."),
         ("I am free, scratch that, I will call you.", "I will call you."),

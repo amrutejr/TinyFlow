@@ -253,6 +253,9 @@ struct Home: View {
             VStack(alignment:.leading,spacing:10) {
                 Toggle("Learn spelling from my edits",isOn:$state.autoLearn).toggleStyle(.switch).font(.headline)
                 Text("For 30 seconds after a verified insertion, TinyFlow checks the dictated passage in the same field for spelling changes. Corrections stay on this Mac. Turn this off to add words manually.").foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
+                Divider()
+                Toggle("Use nearby names for recognition",isOn:$state.nearbyHints).toggleStyle(.switch).font(.headline)
+                Text("When enabled, TinyASR uses capitalized words from up to 256 characters before the cursor. These hints stay on this Mac. Groq receives only the resulting dictation when enabled.").foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
                 if let item = state.lastLearned, state.rules.contains(item) {
                     Divider()
                     HStack {

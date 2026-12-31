@@ -43,6 +43,9 @@ final class Dictation: NSObject, ObservableObject {
     @Published var cloud = UserDefaults.standard.bool(forKey:"groq") {
         didSet { UserDefaults.standard.set(cloud,forKey:"groq") }
     }
+    @Published var nearbyHints = UserDefaults.standard.bool(forKey:"nearbyHints") {
+        didSet { UserDefaults.standard.set(nearbyHints,forKey:"nearbyHints") }
+    }
     @Published var smart = UserDefaults.standard.object(forKey:"smart") as? Bool ?? true {
         didSet { UserDefaults.standard.set(smart,forKey:"smart") }
     }
@@ -208,6 +211,7 @@ final class Dictation: NSObject, ObservableObject {
         let targetID = receiver.flatMap { NSRunningApplication(processIdentifier:$0.pid)?.bundleIdentifier }
         let style = tone.resolved(for:targetID)
         let savedRules = rules
+        let nearby = nearbyHints ? (receiver?.spellingHints() ?? []) : []
         Task {
             var failed = true
             defer {
@@ -215,7 +219,7 @@ final class Dictation: NSObject, ObservableObject {
                 notch.end(status,failed:failed)
             }
             do {
-                let raw = try await engine.transcribe(file,language:lang,hints:Intelligence.vocabulary(savedRules,language:lang))
+                let raw = try await engine.transcribe(file,language:lang,hints:Intelligence.vocabulary(savedRules,language:lang,nearby:nearby),nearby:nearby)
                 try? FileManager.default.removeItem(at:file)
                 guard !raw.isEmpty else { status = "No speech detected"; return }
                 var edited: String?

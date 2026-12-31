@@ -139,6 +139,18 @@ import Carbon
         return value as? String
     }
 
+    func spellingHints() -> [String] {
+        guard matches(),let field,let current = Self.focused(pid),CFEqual(current,field),
+              Self.editable(field),let selection = selectedRange(),selection.length == 0,
+              selection.location > 0 else { return [] }
+        let size = min(256,selection.location)
+        let start = selection.location-size
+        guard let context = read(NSRange(location:start,length:size)) else { return [] }
+        // A truncated first token may be the tail of an address or credential.
+        let usable = start == 0 ? context : String(context.drop(while:{ !$0.isWhitespace }))
+        return Intelligence.nearbyTerms(usable)
+    }
+
     private func pasteItem() -> AXUIElement? {
         guard let bar = Self.element(AXUIElementCreateApplication(pid),kAXMenuBarAttribute) else { return nil }
         func children(_ item:AXUIElement) -> [AXUIElement] {

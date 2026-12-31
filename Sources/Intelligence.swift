@@ -3,18 +3,47 @@ import Foundation
 /// Stateless editing, independent of the microphone, network and clipboard.
 /// Keep the original recording's transcript in Entry.raw for undo and review.
 enum Intelligence {
-    static func hints(_ rules:[Rule]) -> String {
+    // Offer a few distinctive nearby words, never a document or sentence.
+    // Discard links, file paths, IDs and likely secrets rather than splitting them.
+    static func nearbyTerms(_ context:String) -> [String] {
         var seen = Set<String>()
-        return rules.reversed().compactMap { item -> String? in
+        var result = [String]()
+        let blocked = Set("the and then this that these those can could would should hey hello please thanks today yesterday tomorrow see you for our his her with from but also when what where why how let now not new your".split(separator:" ").map(String.init))
+        let pieces = context.split(whereSeparator:\.isWhitespace)
+        for piece in pieces.reversed() {
+            let word = String(piece).trimmingCharacters(in:CharacterSet(charactersIn:"!?.,:;“”\"()[]"))
+            let lower = word.lowercased()
+            if ["password","passcode","token","secret","authorization","credential","key","bearer"].contains(lower) { return [] }
+            guard result.count < 12, (3...24).contains(word.count),
+                  word.allSatisfy({ $0.isLetter }),word.contains(where:\.isUppercase),
+                  !blocked.contains(lower),seen.insert(lower).inserted else { continue }
+            result.append(word)
+        }
+        return result
+    }
+
+    static func hints(_ rules:[Rule], nearby:[String] = []) -> String {
+        var seen = Set<String>()
+        let words = Set(nearby.map { $0.lowercased() })
+        let ordered = rules.reversed().compactMap { item -> String? in
             guard !item.snippet, item.output.count <= 48,
                 item.output.rangeOfCharacter(from:.letters) != nil,
                 seen.insert(item.output.lowercased()).inserted else { return nil }
             return item.output
-        }.prefix(48).joined(separator:", ")
+        }
+        guard !words.isEmpty else { return ordered.prefix(48).joined(separator:", ") }
+        var preferred = [String]()
+        var rest = [String]()
+        for word in ordered {
+            if word.lowercased().split(separator:" ").contains(where:{ words.contains(String($0)) }) {
+                preferred.append(word)
+            } else { rest.append(word) }
+        }
+        return (preferred + rest).prefix(48).joined(separator:", ")
     }
 
-    static func vocabulary(_ rules:[Rule], language:String) -> String {
-        let personal = hints(rules)
+    static func vocabulary(_ rules:[Rule], language:String, nearby:[String] = []) -> String {
+        let personal = hints(rules,nearby:nearby)
         guard language == "en" else { return personal }
         return [personal,"TinyFlow, Wispr Flow, TinyASR, Groq, GitHub, ChatGPT"].filter { !$0.isEmpty }.joined(separator:", ")
     }
