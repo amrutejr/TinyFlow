@@ -224,7 +224,7 @@ final class Dictation: NSObject, ObservableObject {
                 if polish && snippet == nil && local.contains(where:{ $0.isLetter }) {
                     status = "Cleaning up with Groq"
                     notch.processing("Cleaning up with Groq…")
-                    let candidate = await Groq.clean(local,tone:style)
+                    let candidate = await Groq.clean(local,tone:style,language:lang)
                     edited = Intelligence.accepted(candidate,for:local,rules:savedRules)
                     needsUnlock = Vault.locked
                 }

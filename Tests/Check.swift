@@ -75,7 +75,23 @@ import AppKit
         precondition((json["messages"] as? [[String:String]])?.last?["content"] == "sample")
         let messages = json["messages"] as! [[String:String]]
         precondition(messages.first?["role"] == "system" && messages.last?["role"] == "user")
-        precondition(messages.contains { $0["role"] == "assistant" && $0["content"]?.contains("demo to 5") == true })
+        precondition(messages.count == 4 && body.contains("--dry-run"))
+        for (input,tone,language,count) in [
+            ("actually make it six",Tone.natural,"en",8),
+            ("• Call Lee\n• Send it",.professional,"en",4),
+            ("yeah please",.casual,"en",4),
+            ("send it",.professional,"en",4),
+            ("hola",.natural,"es",2),("ciao",.natural,"it",2),("bom dia",.natural,"pt",2)
+        ] {
+            let r = try Groq.request(input,key:"dummy",tone:tone,language:language)
+            let payload = try JSONSerialization.jsonObject(with:r.httpBody!) as! [String:Any]
+            let pairs = payload["messages"] as! [[String:String]]
+            precondition(pairs.count == count && pairs.last?["content"] == input)
+            for i in stride(from:1,to:pairs.count-1,by:2) {
+                let spoken = pairs[i]["content"]!, edited = pairs[i+1]["content"]!
+                precondition(Intelligence.accepted(edited,for:spoken,rules:[]) == edited,"Rejected prompt example: " + spoken)
+            }
+        }
         let valid = #"{"choices":[{"message":{"content":" Edited. "},"finish_reason":"stop"}]}"#
         precondition(Groq.parse(Data(valid.utf8)) == "Edited.")
         for invalid in ["{}",valid.replacingOccurrences(of:"stop",with:"length"),valid.replacingOccurrences(of:"Edited.",with:"")] {
