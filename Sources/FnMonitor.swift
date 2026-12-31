@@ -18,7 +18,7 @@ import Carbon
     private let modifiers: CGEventFlags = [.maskCommand,.maskControl,.maskShift,.maskAlternate]
 
     func register() {
-        local = NSEvent.addLocalMonitorForEvents(matching:[.flagsChanged,.keyDown]) { event in
+        local = NSEvent.addLocalMonitorForEvents(matching:[.flagsChanged,.keyDown,.leftMouseDown,.rightMouseDown,.otherMouseDown]) { event in
             MainActor.assumeIsolated { Dictation.shared.fn.event(event) }
             return event
         }
@@ -29,6 +29,7 @@ import Carbon
         poller = timer
         RunLoop.main.add(timer,forMode:.common)
         let center = NSWorkspace.shared.notificationCenter
+        center.addObserver(self,selector:#selector(resetJoin),name:NSWorkspace.didActivateApplicationNotification,object:nil)
         for name in [NSWorkspace.willSleepNotification,NSWorkspace.sessionDidResignActiveNotification] {
             center.addObserver(self,selector:#selector(suspend),name:name,object:nil)
         }
@@ -38,7 +39,9 @@ import Carbon
         poll()
     }
 
+    @objc private func resetJoin() { TextTarget.clearJoin() }
     @objc private func suspend() {
+        resetJoin()
         suspended = true
         if gesture.active { Dictation.shared.finish(cancel:true) }
         reset()
@@ -58,7 +61,7 @@ import Carbon
             self.global = nil
         }
         if allowed && global == nil {
-            global = NSEvent.addGlobalMonitorForEvents(matching:[.flagsChanged,.keyDown]) { event in
+            global = NSEvent.addGlobalMonitorForEvents(matching:[.flagsChanged,.keyDown,.leftMouseDown,.rightMouseDown,.otherMouseDown]) { event in
                 MainActor.assumeIsolated { Dictation.shared.fn.event(event) }
             }
         }
@@ -66,7 +69,9 @@ import Carbon
 
     private func event(_ event:NSEvent) {
         guard !suspended else { return }
-        if event.type == .keyDown {
+        if event.type != .flagsChanged {
+            resetJoin()
+            guard event.type == .keyDown else { return }
             if gesture.active || gesture.pendingTap { apply(gesture.chord()) }
             return
         }

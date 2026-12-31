@@ -4,6 +4,8 @@ import Carbon
 // Bind the destination on release. Never use a mouse click or
 // replace an entire field's value to simulate insertion.
 @MainActor struct TextTarget {
+    private static var recent:(field:AXUIElement,join:DictationJoin)?
+    static func clearJoin() { recent = nil }
     let pid: pid_t
     private let field: AXUIElement?
     private let point: CGPoint?
@@ -160,23 +162,26 @@ import Carbon
 
     // Keep the exact AX object that received the insertion, including when
     // the original web element was replaced during transcription.
-    func insert(_ text:String, observe:((@escaping ()->LearningSample?)->Void)? = nil) async -> Delivery {
+    func insert(_ text:String, join:Bool = false, observe:((String,@escaping ()->LearningSample?)->Void)? = nil) async -> Delivery {
         // A web framework can replace the field during transcription. Only
         // rebind at the original point in the same window and process.
         if let point, let field, Self.attribute(field,kAXRoleAttribute) == nil,
            let window, let replacement = Self.capture(front:origin,point:point),
            replacement.pointed, replacement.pid == pid,
            let newWindow = replacement.window, CFEqual(window,newWindow) {
-            return await replacement.deliver(text,observe:observe)
+            return await replacement.deliver(text,join:false,observe:observe)
         }
-        return await deliver(text,observe:observe)
+        return await deliver(text,join:join,observe:observe)
     }
 
-    private func deliver(_ text:String, observe:((@escaping ()->LearningSample?)->Void)?) async -> Delivery {
+    private func deliver(_ input:String, join:Bool, observe:((String,@escaping ()->LearningSample?)->Void)?) async -> Delivery {
+        let prior = Self.recent
+        Self.clearJoin()
         guard AXIsProcessTrusted(), !IsSecureEventInputEnabled(),
               let active = NSWorkspace.shared.frontmostApplication?.processIdentifier,
               active == pid || active == origin else { return .blocked }
-        if !matches() {
+        let alreadyFocused = matches()
+        if !alreadyFocused {
             guard pointed, let field, Self.editable(field) else { return .blocked }
             if active != pid {
                 AXUIElementSetAttributeValue(AXUIElementCreateApplication(pid),kAXFrontmostAttribute as CFString,kCFBooleanTrue)
@@ -201,15 +206,22 @@ import Carbon
         }
         guard matches() else { return .blocked }
         let initial = position()
+        var text = input
+        if join, alreadyFocused, let prior, let initial, let field, CFEqual(prior.field,field) {
+            text = prior.join.joining(input,at:initial,now:ProcessInfo.processInfo.systemUptime,read:read)
+        }
         func changed() -> Bool {
             guard matches(), let initial else { return false }
             return initial.verifies(text,after:position(),read:read)
         }
         func finish(_ outcome:Delivery) -> Delivery {
+            if outcome == .verified, join, let field, let final = position(), matches() {
+                Self.recent = (field,DictationJoin(text:text,end:final,time:ProcessInfo.processInfo.systemUptime))
+            }
             if outcome == .verified, let observe, let field, let initial, let count = position()?.count,
                text.utf16.count <= 2048, Self.editable(field) {
                 let region = CorrectionWindow(start:initial.selection.location,count:count,length:text.utf16.count)
-                observe {
+                observe(text) {
                     guard matches(), let focused = Self.focused(pid), CFEqual(field,focused),
                           !Self.secure(field), let now = position(), let total = now.count,
                           let range = region.range(count:total,selection:now.selection),

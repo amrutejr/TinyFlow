@@ -28,6 +28,23 @@ import AppKit
         precondition(result == .verified)
     }
     precondition(field.string == "Before 🎤" + (1...40).map { " \($0)" }.joined() + " after")
+    for (previous,next,expected) in [
+        ("Hi there.","how are you?", " How are you?"),
+        ("Use this","And keep going", " and keep going"),
+        ("It works!","iOS too.", " iOS too."),
+        ("Hello",", ",", "),("Title","• Item","\n• Item"),
+        ("Ready ","now","now"),("Open (","draft","draft"),
+        ("Hello 👋","Sam"," Sam"),("New\n","Next","Next")
+    ] {
+        field.string = previous
+        field.setSelectedRange(NSRange(location:previous.utf16.count,length:0))
+        let state = DictationJoin(text:previous,end:position(),time:1)
+        precondition(state.joining(next,at:position(),now:4,read:read) == expected)
+        precondition(state.joining(next,at:position(),now:100,read:read) == next)
+        precondition(state.joining(next,at:position(),now:5,read:{ _ in "edited" }) == next)
+        field.setSelectedRange(NSRange(location:0,length:0))
+        precondition(state.joining(next,at:position(),now:5,read:read) == next)
+    }
     let blocked = await Insertion.direct("unsafe",before:position(),valid:{false},position:position,read:read) {
         fatalError("Lost focus, must not write")
     }

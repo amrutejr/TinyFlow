@@ -21,9 +21,9 @@ final class Dictation: NSObject, ObservableObject {
         lastLearned = nil
     }
 
-    private func observeEdits(_ sample:@escaping ()->LearningSample?) {
+    private func observeEdits(_ inserted:String, _ sample:@escaping ()->LearningSample?) {
         guard autoLearn else { return }
-        learning.start(original:transcript,sample:sample) { [weak self] item in
+        learning.start(original:inserted,sample:sample) { [weak self] item in
             guard let self, self.autoLearn, Learning.canSave(item,rules:self.rules) else { return }
             self.rules.append(item)
             self.lastLearned = item
@@ -235,11 +235,12 @@ final class Dictation: NSObject, ObservableObject {
                 let fallback = polish && snippet == nil && edited == nil
                 status = fallback ? "Used local text" : "Transcript ready"
                 if shouldInsert {
+                    let join = useSmart && lang == "en" && style != .technical && snippet == nil
                     let outcome: Delivery
                     if let receiver, autoLearn, snippet == nil {
-                        outcome = await receiver.insert(transcript) { sample in self.observeEdits(sample) }
+                        outcome = await receiver.insert(transcript,join:join) { inserted,sample in self.observeEdits(inserted,sample) }
                     } else {
-                        outcome = await receiver?.insert(transcript) ?? .blocked
+                        outcome = await receiver?.insert(transcript,join:join) ?? .blocked
                     }
                     if outcome != .blocked {
                         failed = !outcome.sent
