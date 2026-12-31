@@ -75,17 +75,27 @@ enum Intelligence {
             }
         }
         let protected = #"https?://[^\s]+|[\w.+-]+@[\w.-]+\.\w+|`[^`]+`|\d+(?:[.,:/-]\d+)*"#
-        guard tokens(text,protected) == tokens(local,protected) else { return nil }
         if local.contains("\n") || local.hasPrefix("• ") || local.hasPrefix("1. ") {
             guard SpokenFormat.structure(local) == SpokenFormat.structure(text) else { return nil }
         }
         if local.hasSuffix("\n") || local.hasSuffix("• ") { return nil }
-        let facts = #"\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|today|tonight|tomorrow|yesterday|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thousand|million|billion|a\.?m|p\.?m)\b|[$€£¥%]"#
+        let facts = #"(?<=\d)[ \t]*[ap]\.?m\b|\b[ap]\.m\b|\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday|today|tonight|tomorrow|yesterday|zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion)\b|[$€£¥%]"#
         let technical = #"(?<!\w)(?:--[\w-]+|[\w]+_[\w]+|(?:[\w.-]+/)+[\w.-]+)\b"#
-        guard tokens(text,facts).map({$0.lowercased().replacingOccurrences(of:".",with:"")}) ==
-              tokens(local,facts).map({$0.lowercased().replacingOccurrences(of:".",with:"")}),
-              tokens(text,technical) == tokens(local,technical) else { return nil }
+        func factTokens(_ phrase:String) -> [String] {
+            tokens(phrase,facts).map { $0.lowercased().replacingOccurrences(of:".",with:"").trimmingCharacters(in:.whitespaces) }
+        }
+        // Reject a number, negation or weekday moved to the wrong list item,
+        // even if its position in the whole transcript's list of facts is unchanged.
         let negation = #"\b(?:no|not|never|without|cannot)\b|n['’]t\b"#
+        let originalLines = local.components(separatedBy:"\n")
+        let editedLines = text.components(separatedBy:"\n")
+        guard originalLines.count == editedLines.count else { return nil }
+        for (line,result) in zip(originalLines,editedLines) {
+            guard factTokens(line) == factTokens(result),
+                  tokens(line,protected) == tokens(result,protected),
+                  tokens(line,technical) == tokens(result,technical) else { return nil }
+            if originalLines.count > 1 && tokens(line,negation).count != tokens(result,negation).count { return nil }
+        }
         // Only discount "no" when the stated replacement survives in the output.
         let cue = #"\bno[,.!\s]+(?:actually[,.!\s]+(?:make (?:that|it)[,.!\s]+)?|make (?:that|it)[,.!\s]+|I meant?[,.!\s]+)([\p{L}]+)"#
         var expected = tokens(local,negation).count

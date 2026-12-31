@@ -65,6 +65,10 @@ func checkIntelligence() {
     precondition(Intelligence.local("Start over. No, gracias.",language:"es") == "Start over. No, gracias.")
     precondition(Intelligence.accepted("Milk and eggs",for:"• Milk\n• Eggs",rules:[]) == nil)
     for (input,output) in [
+        ("• Pay $20\n• Call Sam", "• Pay\n• Call Sam $20"),
+        ("• Do not ship\n• Call Lee", "• Ship\n• Do not call Lee"),
+        ("Send fourteen boxes.", "Send forty boxes."),
+        ("Meet at 5 pm.", "Meet at 5 am."),
         ("Ship it on Monday.", "Ship it on Tuesday."),
         ("I need six tickets.", "I need seven tickets."),
         ("Pay $15 today.", "Pay €15 today."),
@@ -74,6 +78,8 @@ func checkIntelligence() {
         ("Do not send to Lee. No, actually, send to Kim.", "Send to Kim."),
         ("Open the document.", "Corrected text: Open the document.")
     ] { precondition(Intelligence.accepted(output,for:input,rules:[]) == nil) }
+    precondition(Intelligence.accepted("I'm ready.",for:"I am ready.",rules:[]) == "I'm ready.")
+    precondition(Intelligence.accepted("Meet at 5 p.m.",for:"Meet at 5pm",rules:[]) != nil)
     let repair = "Please send it to Lisbon."
     precondition(Intelligence.accepted(repair,for:"Please send it to Berlin. No, actually, make that Lisbon.",rules:[]) == repair)
     let terms = [Rule(phrase:"moon app",output:"MoonApp",snippet:false),Rule(phrase:"sign off",output:"Secret words",snippet:true)]
