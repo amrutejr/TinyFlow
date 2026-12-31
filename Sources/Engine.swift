@@ -1,5 +1,21 @@
 import AVFoundation
 
+struct DecodedSpeech {
+    private struct Word:Decodable {
+        let text:String
+        let join:Bool?
+    }
+    private(set) var text = ""
+    mutating func append(_ data:Data) throws {
+        for word in try JSONDecoder().decode([Word].self,from:data) where !word.text.isEmpty {
+            if word.join != true && text.last?.isWhitespace == false && word.text.first?.isWhitespace == false {
+                text.append(" ")
+            }
+            text += word.text
+        }
+    }
+}
+
 enum SpeechError: Error { case audio, engine }
 
 // Keep all calls into the model serialized and off the UI thread.
@@ -45,12 +61,11 @@ actor Engine {
         } else if !hints.isEmpty {
             tinyasr_file_set_context(session,hints,nil,nil,1.2)
         }
-        struct Word: Decodable { let text: String }
-        var words = [String]()
+        var speech = DecodedSpeech()
         func drain() throws {
             while let result = tinyasr_file_next(session) {
                 let data = Data(bytes:result,count:strlen(result))
-                words += try JSONDecoder().decode([Word].self,from:data).map { $0.text }
+                try speech.append(data)
             }
         }
         // Give the voice detector context at a hard recording boundary. These
@@ -71,6 +86,6 @@ actor Engine {
         if padded { try silence(5600) }
         tinyasr_file_finish(session)
         try drain()
-        return words.joined(separator:" ").trimmingCharacters(in:.whitespacesAndNewlines)
+        return speech.text.trimmingCharacters(in:.whitespacesAndNewlines)
     }
 }

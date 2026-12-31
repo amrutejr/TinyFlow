@@ -97,6 +97,11 @@ import AppKit
         for invalid in ["{}",valid.replacingOccurrences(of:"stop",with:"length"),valid.replacingOccurrences(of:"Edited.",with:"")] {
             precondition(Groq.parse(Data(invalid.utf8)) == nil)
         }
+        var words = DecodedSpeech()
+        try words.append(Data(#"[{"text":"Hello"},{"text":",","join":true},{"text":"world"}]"#.utf8))
+        try words.append(Data(#"[{"text":"!","join":true},{"text":"\n\n","join":true}]"#.utf8))
+        try words.append(Data(#"[{"text":"Next","join":true},{"text":"paragraph."}]"#.utf8))
+        precondition(words.text == "Hello, world!\n\nNext paragraph.")
         let engine = Engine()
         await engine.prepare()
         precondition(Intelligence.vocabulary(rules,language:"en").contains("TinyFlow"))
