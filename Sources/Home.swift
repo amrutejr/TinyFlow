@@ -96,7 +96,7 @@ struct Home: View {
                     Text(state.recording || state.busy ? state.status : state.cloud ? (state.needsUnlock ? "Groq locked" : "Groq cleanup") : "On device")
                         .font(.system(size:13,weight:.medium))
                 }.padding(.leading,12)
-                Text("TinyASR   /   v0.8").font(.caption).foregroundStyle(muted).padding(.leading,29)
+                Text("TinyASR   /   v0.9").font(.caption).foregroundStyle(muted).padding(.leading,29)
             }.padding(.horizontal,14).padding(.top,52).padding(.bottom,24)
                 .frame(width:205).background(Color(red:0.952,green:0.951,blue:0.927))
             Divider()

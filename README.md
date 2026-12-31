@@ -2,6 +2,14 @@
 
 Dictate into macOS apps with [TinyASR](https://github.com/dkaraush/tinyasr). The included model supports English, Spanish, Italian and Portuguese. Pick one language per recording. No account or network connection is needed for dictation after the build.
 
+## New in 0.9
+
+- **Personal dictionary** is available in the waveform menu. Enter only a preferred spelling to guide recognition. Add a misheard phrase if you also want automatic replacement.
+- **Use nearby names for recognition** is off by default. With permission, TinyFlow checks up to 256 UTF-16 units before an unselected caret in the focused, nonsecure field. It picks up to 12 capitalized terms and prioritizes matching dictionary entries. This context is neither persisted nor included in Groq requests. A recognized name can still appear in the transcript.
+- **Smart cleanup** uses TinyPar on this Mac to break longer passages into paragraphs. Technical style and disabling Smart cleanup skip this model. Short recordings may have no breaks.
+- **Back-to-back dictation** joins English passages at the same verified caret within 45 seconds with Smart cleanup on. It skips snippets and Technical mode. A click, typing or app change ends the sequence. Interacting while transcription or Groq editing is pending leaves the new text in History instead of automatically inserting it.
+- **Groq** selects examples for the speech, selected language and writing style. The validator checks numbers and negations within each list item. No dictionary list or previous dictations are sent as examples.
+
 ## Try the dictation editor
 
 Open **Writing style → Try English smart cleanup** to preview changes locally. Edit the sample or pick another example. The preview applies English cleanup and your dictionary without using the microphone, Groq or History.
@@ -81,6 +89,8 @@ The original clipboard is restored after the paste unless it changes during deli
 
 ## Engineering references
 
+TinyFlow 0.9 takes design inspiration from TinyDictate’s [recognition context](https://github.com/caliperdynamics/TinyDictate/blob/13fe471811490d161becf5da01ecdd344914bef4/Sources/Transcriber.swift), [vocabulary](https://github.com/caliperdynamics/TinyDictate/blob/13fe471811490d161becf5da01ecdd344914bef4/Sources/Vocabulary.swift) and [successive dictations](https://github.com/caliperdynamics/TinyDictate/blob/13fe471811490d161becf5da01ecdd344914bef4/Sources/Continuation.swift). TinyFlow implements its own rules and Groq instructions and continues to insert once on release.
+
 The v0.8 design draws on [FreeFlow’s editing pipeline](https://github.com/zachlatta/freeflow/blob/27d82a67668f4e43f9862907647da3222b5c92bb/Sources/PostProcessingService.swift), [Accio’s example-based editing](https://github.com/anuragmerndev/accio-ai/blob/da0bc94a7d669b74aa10980ef71bddcb2236fcd8/src/accio/polish.py), [LocalFlow’s fallback to local text](https://github.com/Saibhanupalla/LocalFlow/blob/12924f6a34866e037411b080f520a1585b482c2c/Sources/LocalFlow/DictationController.swift) and [VoiceInk’s correction review](https://github.com/Beingpax/VoiceInk/blob/04b5e38f78701be49c655cb4e8fa4b8df5e10318/VoiceInk/Features/Dictionary/AutoLearn/AutoLearnLocalReviewer.swift). TinyFlow implements its own local correction rules, short-lived insertion checks and test examples.
 
 The independent paste implementation draws on the public behavior described in [VoiceInk’s cursor paster](https://github.com/Beingpax/VoiceInk/blob/04b5e38f78701be49c655cb4e8fa4b8df5e10318/VoiceInk/Infrastructure/SystemIntegration/Paste/CursorPaster.swift) and [Handy’s macOS paste implementation](https://github.com/cjpais/Handy/blob/cbde284ecdd9c157a9fea81ee7459b4967f9d840/src-tauri/src/paste_tx/macos.rs). Prompt design references include [VoiceInk templates](https://github.com/Beingpax/VoiceInk/blob/04b5e38f78701be49c655cb4e8fa4b8df5e10318/VoiceInk/Features/Enhancement/Templates/PromptTemplates.swift) and [Handy’s settings](https://github.com/cjpais/Handy/blob/cbde284ecdd9c157a9fea81ee7459b4967f9d840/src-tauri/src/settings.rs#L861).
@@ -122,4 +132,4 @@ The optional speech suite generates eight short recordings with the installed Sa
 
 ## License
 
-TinyFlow is available under Apache-2.0. The build links [TinyASR at c2e03f2](https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84) and includes its en-es-it-pt speech model and Silero VAD. See LICENSE and TinyASR-LICENSE. Groq is an optional external hosted service. macOS system frameworks are provided by Apple.
+TinyFlow is available under Apache-2.0. The build links [TinyASR at c2e03f2](https://github.com/dkaraush/tinyasr/tree/c2e03f26442ab2e4b9e14c3919a85eede2f86d84) and includes its en-es-it-pt speech model, TinyPar and Silero VAD. See LICENSE and TinyASR-LICENSE. Groq is an optional external hosted service. macOS system frameworks are provided by Apple.
