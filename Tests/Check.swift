@@ -104,6 +104,12 @@ import AppKit
         precondition(words.text == "Hello, world!\n\nNext paragraph.")
         let engine = Engine()
         await engine.prepare()
+        let ready = await engine.paragraphsEnabled
+        precondition(ready)
+        await engine.prepare(paragraphs:false)
+        let literal = await engine.paragraphsEnabled
+        precondition(!literal)
+        await engine.prepare()
         precondition(Intelligence.vocabulary(rules,language:"en").contains("TinyFlow"))
         precondition(!Intelligence.vocabulary(rules,language:"en").contains("Thanks!"))
         precondition(Intelligence.vocabulary([],language:"es").isEmpty)

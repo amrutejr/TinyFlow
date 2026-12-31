@@ -17,6 +17,7 @@ git -C "$engine" checkout "$rev" -- Cargo.toml src include
 MACOSX_DEPLOYMENT_TARGET=14.0 cargo build --manifest-path "$engine/Cargo.toml" --release --features c-api
 git -C "$engine" show "$rev:models/en-es-it-pt.tzf.gz" | gzip -dc > "$res/speech.tzf"
 git -C "$engine" show "$rev:models/silero_vad.onnx.gz" | gzip -dc > "$res/vad.onnx"
+git -C "$engine" show "$rev:models/tinypar.tpar.gz" | gzip -dc > "$res/tinypar.tpar"
 cp LICENSE TinyASR-LICENSE "$res/"
 mkdir -p "$root/TinyFlow.iconset"
 swift Tools/Icon.swift "$root/TinyFlow.iconset"

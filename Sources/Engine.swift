@@ -21,6 +21,7 @@ enum SpeechError: Error { case audio, engine }
 // Keep all calls into the model serialized and off the UI thread.
 actor Engine {
     private var model: OpaquePointer?
+    private(set) var paragraphsEnabled = false
     deinit { tinyasr_free(model) }
 
     private func load() throws -> OpaquePointer {
@@ -35,10 +36,25 @@ actor Engine {
         return ptr
     }
 
-    // Load during recording so the first Fn release does not pay the model load cost.
-    func prepare() { _ = try? load() }
+    // Change the optional formatter only between sessions on this actor.
+    // If the resource is missing, the speech model still works on its own.
+    private func configureParagraphs(_ enabled:Bool) throws {
+        let model = try load()
+        guard enabled != paragraphsEnabled else { return }
+        var error = [CChar](repeating:0,count:512)
+        if enabled, let root = Bundle.main.resourceURL {
+            let path = root.appendingPathComponent("tinypar.tpar").path
+            paragraphsEnabled = tinyasr_set_para_file(model,path,&error,512) == 1
+        } else if tinyasr_set_para_file(model,nil,&error,512) == 1 {
+            paragraphsEnabled = false
+        }
+    }
 
-    func transcribe(_ url: URL, language: String, hints: String = "", nearby:[String] = []) throws -> String {
+    // Load during recording so the first Fn release does not pay the model load cost.
+    func prepare(paragraphs:Bool = true) { try? configureParagraphs(paragraphs) }
+
+    func transcribe(_ url: URL, language: String, hints: String = "", nearby:[String] = [], paragraphs:Bool = true) throws -> String {
+        try configureParagraphs(paragraphs)
         let first = try decode(url,language:language,hints:hints,nearby:nearby,padded:true)
         // TinyASR's voice detector can reject short utterances depending on
         // the frame alignment. Retry the original samples only if nothing survived.

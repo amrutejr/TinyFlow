@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 engine=.build/tinyasr
-if [[ ! -f .build/speech.tzf || ! -f .build/vad.onnx || ! -f "$engine/target/release/libtinyasr.a" ]]; then
+if [[ ! -f .build/speech.tzf || ! -f .build/vad.onnx || ! -f .build/tinypar.tpar || ! -f "$engine/target/release/libtinyasr.a" ]]; then
     ./test.sh
 fi
 swiftc -parse-as-library -import-objc-header "$engine/include/tinyasr.h" Tests/SpeechExamples.swift \
