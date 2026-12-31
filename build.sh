@@ -24,4 +24,8 @@ swift Tools/Icon.swift "$root/TinyFlow.iconset"
 iconutil -c icns "$root/TinyFlow.iconset" -o "$res/TinyFlow.icns"
 cp Info.plist "$app/Contents/"
 swiftc -swift-version 5 -target "$(uname -m)-apple-macosx14.0" -O -parse-as-library -import-objc-header "$engine/include/tinyasr.h" Sources/*.swift "$engine/target/release/libtinyasr.a" -o "$app/Contents/MacOS/TinyFlow"
-codesign --force --sign - "$app"
+# Reuse a configured local signing identity across developer builds. Never
+# silently fall back to ad hoc signing if the requested identity is missing.
+identity="${SIGN_IDENTITY:--}"
+codesign --force --sign "$identity" "$app"
+codesign --verify --strict "$app"

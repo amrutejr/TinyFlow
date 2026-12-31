@@ -104,7 +104,9 @@ open .build/TinyFlow.app
 ./speech-test.sh
 ```
 
-The first build fetches pinned TinyASR sources and model files from GitHub, builds the Rust static library, compiles Swift, creates the icon and ad-hoc signs the app. Rebuilding can require reauthorizing permissions. Public binary distribution would need separate signing and notarization. Tests exercise native text insertion and correction learning, a spoken time correction, Fn gesture transitions, dictionary and snippet behavior, use a synthetic English sample from macOS Samantha, initialize each supported language and check Groq fixtures without a key or microphone.
+To keep the same signing identity across your own builds, export `SIGN_IDENTITY` with your Apple Development certificate name or fingerprint before running either script. The build fails if that identity cannot sign. Without an identity the scripts ad-hoc sign the app, which can trigger fresh macOS permission and Keychain approvals after updates.
+
+The first build fetches pinned TinyASR sources and model files from GitHub, builds the Rust static library, compiles Swift, creates the icon and signs the app. Rebuilding can require reauthorizing permissions. Public binary distribution would need separate signing and notarization. Tests exercise native text insertion and correction learning, a spoken time correction, Fn gesture transitions, dictionary and snippet behavior, use a synthetic English sample from macOS Samantha, initialize each supported language and check Groq fixtures without a key or microphone.
 
 The optional speech suite generates eight short recordings with the installed Samantha voice and checks their final text after local recognition and cleanup. It needs no microphone access or Groq key. Voice versions can differ across macOS releases.
 
