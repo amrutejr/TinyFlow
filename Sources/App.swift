@@ -61,6 +61,10 @@ struct Wave: View {
             if let item = state.lastLearned, state.rules.contains(item) {
                 Button("Undo last dictionary correction") { state.undoLearned() }
             }
+            Button("Personal dictionary…") {
+                state.showWindow()
+                state.page = .dictionary
+            }
             Button("Open TinyFlow") { state.showWindow() }
             Button(state.recording ? "Stop dictation" : "Start dictation") { state.toggle(global:true) }.disabled(state.busy)
             if state.recording { Button("Discard recording") { state.finish(cancel:true) } }

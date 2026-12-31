@@ -1,6 +1,12 @@
 import Foundation
 
 func checkIntelligence() {
+    let hint = Rule(phrase:"",output:"QuartzKit",snippet:false)
+    precondition(hint.hintOnly && Intelligence.hints([hint]) == "QuartzKit")
+    precondition(Rule.correct("quartzkit",rules:[hint]) == "quartzkit")
+    precondition(hint.duplicates(Rule(phrase:"",output:"quartzkit",snippet:false)))
+    precondition(!hint.duplicates(Rule(phrase:"",output:"Quartz",snippet:false)))
+    precondition(!hint.duplicates(Rule(phrase:"quartz kit",output:"QuartzKit",snippet:false)))
     let nearby = Intelligence.nearbyTerms("Please ask Zoë about SwiftUI and Zoë. Skip42 https://Private.test Jane@example.org")
     precondition(nearby == ["Zoë","SwiftUI"])
     precondition(Intelligence.nearbyTerms("Secret: PrivateValue").isEmpty)

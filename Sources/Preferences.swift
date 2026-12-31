@@ -70,24 +70,35 @@ struct RuleEditor: View {
     var body: some View {
         let phrase = rule.phrase.trimmingCharacters(in:.whitespacesAndNewlines)
         let output = rule.output.trimmingCharacters(in:.whitespacesAndNewlines)
-        let duplicate = state.rules.contains { $0.id != rule.id && $0.snippet == rule.snippet && $0.phrase.caseInsensitiveCompare(phrase) == .orderedSame }
+        let draft = Rule(id:rule.id,phrase:phrase,output:output,snippet:rule.snippet)
+        let duplicate = state.rules.contains(where:draft.duplicates)
+        let invalid = draft.hintOnly
+            ? output.count > 48 || output.rangeOfCharacter(from:.letters) == nil
+            : phrase.rangeOfCharacter(from:.alphanumerics) == nil
         VStack(alignment:.leading,spacing:14) {
             Text(rule.snippet ? "Voice snippet" : "Dictionary entry").font(.title2.bold())
-            Text(rule.snippet ? "Spoken shortcut" : "As transcribed")
-            TextField(rule.snippet ? "My sign off" : "tiny flow",text:$rule.phrase).textFieldStyle(.roundedBorder)
-            Text(rule.snippet ? "Insert this text" : "Preferred spelling")
-            if rule.snippet { TextEditor(text:$rule.output).font(.body).frame(height:105).border(line) }
-            else { TextField("TinyFlow",text:$rule.output).textFieldStyle(.roundedBorder) }
-            if duplicate { Text("This phrase already exists.").foregroundStyle(.red) }
+            if rule.snippet {
+                Text("Spoken shortcut")
+                TextField("My sign off",text:$rule.phrase).textFieldStyle(.roundedBorder)
+                Text("Insert this text")
+                TextEditor(text:$rule.output).font(.body).frame(height:105).border(line)
+            } else {
+                Text("Preferred spelling")
+                TextField("TinyFlow",text:$rule.output).textFieldStyle(.roundedBorder)
+                Text("Replace this phrase (optional)")
+                TextField("tiny flow",text:$rule.phrase).textFieldStyle(.roundedBorder)
+                Text(draft.hintOnly ? "Leave the phrase blank to guide recognition without forcing a replacement. Use up to 48 characters." : "TinyFlow will replace this phrase wherever it appears as whole words.")
+                    .foregroundStyle(muted).fixedSize(horizontal:false,vertical:true)
+            }
+            if duplicate { Text("This entry already exists.").foregroundStyle(.red) }
             HStack {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
                 Button("Save") {
-                    let new = Rule(id:rule.id,phrase:phrase,output:output,snippet:rule.snippet)
-                    if let index = state.rules.firstIndex(where:{ $0.id == rule.id }) { state.rules[index] = new }
-                    else { state.rules.append(new) }
+                    if let index = state.rules.firstIndex(where:{ $0.id == rule.id }) { state.rules[index] = draft }
+                    else { state.rules.append(draft) }
                     dismiss()
-                }.keyboardShortcut(.defaultAction).disabled(duplicate || output.isEmpty || phrase.rangeOfCharacter(from:.alphanumerics) == nil)
+                }.keyboardShortcut(.defaultAction).disabled(duplicate || output.isEmpty || invalid)
             }
         }.padding(26).frame(width:430).background(paper)
     }

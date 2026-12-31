@@ -278,8 +278,8 @@ struct Home: View {
         ForEach(items) { item in
             HStack {
                 VStack(alignment:.leading,spacing:7) {
-                    Text(item.phrase).font(.headline)
-                    Text(item.output).foregroundStyle(muted).lineLimit(4)
+                    Text(item.hintOnly ? item.output : item.phrase).font(.headline)
+                    Text(item.hintOnly ? "Recognition hint" : item.output).foregroundStyle(muted).lineLimit(4)
                 }
                 Spacer()
                 Button("Edit") { editor = item }

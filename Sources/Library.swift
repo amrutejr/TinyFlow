@@ -16,6 +16,16 @@ struct Rule: Codable, Identifiable, Equatable {
     var output: String
     var snippet: Bool
 
+    var hintOnly:Bool { !snippet && phrase.isEmpty }
+
+    func duplicates(_ other:Rule) -> Bool {
+        guard id != other.id, snippet == other.snippet else { return false }
+        if hintOnly || other.hintOnly {
+            return hintOnly && other.hintOnly && output.caseInsensitiveCompare(other.output) == .orderedSame
+        }
+        return phrase.caseInsensitiveCompare(other.phrase) == .orderedSame
+    }
+
     static func expand(_ text: String, rules: [Rule]) -> String? {
         let trim = CharacterSet.whitespacesAndNewlines.union(.punctuationCharacters)
         return rules.first { $0.snippet && $0.phrase.trimmingCharacters(in:trim)
