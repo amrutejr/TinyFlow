@@ -15,6 +15,11 @@ func checkIntelligence() {
     precondition(Intelligence.hints(ranked,nearby:nearby) == "Zoë, Max")
     precondition(Intelligence.hints(ranked) == "Max, Zoë")
     let cases = [
+        ("I visited the garden.The first trees are ready.", "I visited the garden. The first trees are ready."),
+        ("One more thing.Can we talk?", "One more thing. Can we talk?"),
+        ("See https://demo.The next link.", "See https://demo.The next link."),
+        ("Open src/index.The next file.", "Open src/index.The next file."),
+        ("Use Engine.swift and GitHub.com.", "Use Engine.swift and GitHub.com."),
         ("Keep this. Send it now. Scratch that. Save it for later.", "Keep this. Save it for later."),
         ("I am free, scratch that, I will call you.", "I will call you."),
         ("Don't scratch that, it belongs to me.", "Don't scratch that, it belongs to me."),

@@ -53,7 +53,11 @@ enum Intelligence {
         guard language == "en", !input.isEmpty else { return input }
         // Avoid interpreting quoted text, code or a literal discussion of commands.
         if input.contains(where:{ "`“”\"".contains($0) }) { return input }
-        var text = input
+        // TinyASR occasionally emits two sentences as one token. Restrict
+        // repairs to a plain word and a capitalized, common sentence starter.
+        var text = input.replacingOccurrences(
+            of:#"(?<![\w@./-])([a-z]{3,})([.!?])(?=(?:The|This|That|They|We|It|You|She|He|I|My|Our|Then|Now|Please|Could|Can|What|When|How|Let|But|And|Finally)\s+\p{L})"#,
+            with:"$1$2 ",options:.regularExpression)
         func replace(_ pattern:String,_ replacement:String) {
             text = text.replacingOccurrences(of:pattern,with:replacement,options:[.regularExpression,.caseInsensitive])
         }
