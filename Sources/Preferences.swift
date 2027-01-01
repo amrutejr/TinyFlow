@@ -141,7 +141,7 @@ struct Preferences: View {
             Divider()
             setting("Microphone",detail:"Record during dictation.",button:state.micAllowed ? "Allowed ✓" : "Allow") { state.allowMic() }
             Divider()
-            setting("Automatic typing",detail:state.pasteAllowed ? "Point at a text box when you release Fn, or leave the pointer off text boxes to use the active cursor." : "Enable TinyFlow in macOS. If already listed but unavailable, remove the old entry and add this copy.",button:state.pasteAllowed ? "Enabled ✓" : "Enable…") {
+            setting("Automatic typing",detail:state.pasteAllowed ? "Point at a text box when you release Fn, or leave the pointer off text boxes to use the active cursor." : "Enable TinyFlow in Privacy & Security → \(state.typingPermission). If the switch is already on, remove the old entry and add this copy.",button:state.pasteAllowed ? "Enabled ✓" : "Enable…") {
                 state.openAccess()
             }
             if !state.pasteAllowed {

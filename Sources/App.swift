@@ -74,6 +74,9 @@ struct Wave: View {
             Button("Preview notch and sounds") { state.notch.demo() }.disabled(state.busy || state.recording)
             Divider()
             Button("Quit TinyFlow") { NSApp.terminate(nil) }.keyboardShortcut("q")
-        } label: { Image(systemName:state.recording ? "record.circle.fill" : "waveform").accessibilityLabel("TinyFlow") }
+        } label: {
+            Image(systemName:state.recording ? "record.circle.fill" : state.pasteAllowed ? "waveform" : "waveform.badge.exclamationmark")
+                .accessibilityLabel(state.pasteAllowed ? "TinyFlow" : "TinyFlow, automatic typing disabled")
+        }
     }
 }

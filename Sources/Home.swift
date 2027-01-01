@@ -96,7 +96,7 @@ struct Home: View {
                     Text(state.recording || state.busy ? state.status : state.cloud ? (state.needsUnlock ? "Groq locked" : "Groq cleanup") : "On device")
                         .font(.system(size:13,weight:.medium))
                 }.padding(.leading,12)
-                Text("TinyASR   /   v0.9").font(.caption).foregroundStyle(muted).padding(.leading,29)
+                Text("TinyASR   /   v0.9.1").font(.caption).foregroundStyle(muted).padding(.leading,29)
             }.padding(.horizontal,14).padding(.top,52).padding(.bottom,24)
                 .frame(width:205).background(Color(red:0.952,green:0.951,blue:0.927))
             Divider()
@@ -174,7 +174,7 @@ struct Home: View {
                     Image(systemName:"keyboard").font(.title2).foregroundStyle(pine)
                     VStack(alignment:.leading,spacing:4) {
                         Text(state.pasteAllowed ? "Enable microphone" : "Enable automatic typing").font(.headline)
-                        Text(state.pasteAllowed ? "Allow microphone access to record your voice." : (state.copyFallback ? "Until enabled, press ⌘V after dictating." : "Allow TinyFlow to insert your words at the cursor.")).foregroundStyle(muted)
+                        Text(state.pasteAllowed ? "Allow microphone access to record your voice." : "Turn on TinyFlow in Privacy & Security → \(state.typingPermission).").foregroundStyle(muted)
                     }
                     Spacer()
                     Image(systemName:"chevron.right").foregroundStyle(muted)

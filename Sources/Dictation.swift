@@ -326,12 +326,18 @@ final class Dictation: NSObject, ObservableObject {
     func unlock() {
         needsUnlock = Vault.read(retry:true) == nil
     }
+    var typingPermission: String {
+        if #available(macOS 27.3, *) { return "Accessibility" }
+        if #available(macOS 27, *) { return "Device Control and Data Access" }
+        return "Accessibility"
+    }
+
     func openAccess() {
         if !AXIsProcessTrusted() {
             let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
             _ = AXIsProcessTrustedWithOptions(options)
         }
-        NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+        NSWorkspace.shared.open(URL(string:"x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension?Privacy_Accessibility")!)
     }
     func showWindow(settings: Bool = false) {
         page = settings ? .settings : .home

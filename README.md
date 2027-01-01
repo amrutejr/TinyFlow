@@ -25,7 +25,7 @@ Corrections work within one recording. “Scratch that” needs a replacement se
 
 ## Menu bar
 
-TinyFlow runs under the waveform icon without a Dock icon. On first launch, choose your permissions in Settings. After that, click the waveform to open Home or Settings. Closing the window keeps dictation running. Start at login is optional. Keep the same app bundle in a stable location to minimize repeat approvals.
+TinyFlow runs under the waveform icon without a Dock icon. On first launch, choose your permissions in Settings. After that, click the waveform to open Home or Settings. If the menu bar shows a warning on the waveform, choose **Enable automatic typing** to restore permission. Closing the window keeps dictation running. Start at login is optional. Keep the same app bundle in a stable location to minimize repeat approvals.
 
 ## First run
 
