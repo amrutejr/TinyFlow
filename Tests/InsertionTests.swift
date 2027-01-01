@@ -87,6 +87,38 @@ import AppKit
     },changed:{initial.verifies(text,after:position(),read:read)})
     precondition(presses == 1 && field.string == "Prefix " + text && menu == .verified)
     precondition(board.string(forType:.string) == "previous")
+    // Simulate a web editor whose AX writes and menu action both claim
+    // success without changing the document. Only the shortcut inserts.
+    for (web,positionBefore) in [(true,Optional(initial)),(false,nil),
+        (false,EditorPosition(selection:initial.selection,count:nil))] {
+        field.string = "Prefix "
+        field.setSelectedRange(initial.selection)
+        var calls = [String]()
+        let result = await Insertion.route(web:web,before:positionBefore,canPost:true,
+            direct:{ calls.append("direct"); return .uncertain },
+            shortcut:{
+                calls.append("shortcut")
+                board.clearContents()
+                board.setString(text,forType:.string)
+                precondition(field.readSelection(from:board))
+                return initial.verifies(text,after:position(),read:read) ? .verified : .uncertain
+            }, menu:{ calls.append("menu"); return .requested })
+        precondition(calls == ["shortcut"] && result == .verified && field.string == "Prefix " + text)
+    }
+    let native = await Insertion.route(web:false,before:initial,canPost:true,
+        direct:{ .verified },shortcut:{ fatalError("Duplicate shortcut") },menu:{ fatalError("Duplicate menu") })
+    precondition(native == .verified)
+    let noWrite = await Insertion.route(web:false,before:initial,canPost:true,
+        direct:{ nil },shortcut:{ .verified },menu:{ fatalError("Menu swallowed paste") })
+    precondition(noWrite == .verified)
+    let restricted = await Insertion.route(web:true,before:initial,canPost:false,
+        direct:{ fatalError("Unverified paste must not be repeated") },
+        shortcut:{ fatalError("No permission to post keys") },menu:{ .requested })
+    precondition(restricted == .requested)
+    let ambiguous = await Insertion.route(web:false,before:initial,canPost:true,
+        direct:{ .uncertain },shortcut:{ fatalError("Duplicate shortcut") },menu:{ fatalError("Duplicate menu") })
+    precondition(ambiguous == .uncertain)
+    print("Passed web, hidden caret, native, menu-only and duplicate paste routing tests.")
     let changed = await Insertion.menu(text,board:board,valid:{true},press:{
         board.clearContents()
         board.setString("newer",forType:.string)

@@ -151,6 +151,18 @@ import Carbon
         return Intelligence.nearbyTerms(usable)
     }
 
+    private func isWebEditor() -> Bool {
+        var node = field
+        for _ in 0..<16 {
+            guard let current = node else { break }
+            let role = Self.attribute(current,kAXRoleAttribute) as? String
+            if role == "AXWebArea" { return true }
+            if role == "AXWindow" || role == "AXApplication" { break }
+            node = Self.element(current,kAXParentAttribute)
+        }
+        return false
+    }
+
     private func pasteItem() -> AXUIElement? {
         guard let bar = Self.element(AXUIElementCreateApplication(pid),kAXMenuBarAttribute) else { return nil }
         func children(_ item:AXUIElement) -> [AXUIElement] {
@@ -243,21 +255,25 @@ import Carbon
             }
             return outcome
         }
-        if let field, let initial, Self.settable(field,kAXSelectedTextAttribute),
-           let result = await Insertion.direct(text,before:initial,valid:matches,position:position,read:read,write:{
-               AXUIElementSetAttributeValue(field,kAXSelectedTextAttribute as CFString,text as CFString)
-           }) {
-            return finish(result)
-        }
-        // A menu lookup can be slow. Recheck the caret just before dispatch.
+        // Recheck both focus and the caret after any menu lookup or modifier wait.
         func stillAtCaret() -> Bool {
             matches() && (initial == nil || position() == initial)
         }
-        if let item = pasteItem(), let result = await Insertion.menu(text,board:.general,valid:stillAtCaret,press:{
-            AXUIElementPerformAction(item,kAXPressAction as CFString)
-        },changed:changed) {
-            return finish(result)
-        }
-        return finish(await DeliveryService.deliver(text,valid:stillAtCaret,changed:changed))
+        let outcome = await Insertion.route(web:initial?.count != nil && isWebEditor(),
+                                            before:initial,canPost:CGPreflightPostEventAccess(),
+            direct:{
+                guard let field, let initial, Self.settable(field,kAXSelectedTextAttribute) else { return nil }
+                return await Insertion.direct(text,before:initial,valid:matches,position:position,read:read) {
+                    AXUIElementSetAttributeValue(field,kAXSelectedTextAttribute as CFString,text as CFString)
+                }
+            }, shortcut:{
+                await DeliveryService.deliver(text,valid:stillAtCaret,changed:changed)
+            }, menu:{
+                guard let item = pasteItem() else { return nil }
+                return await Insertion.menu(text,board:.general,valid:stillAtCaret,press:{
+                    AXUIElementPerformAction(item,kAXPressAction as CFString)
+                },changed:changed)
+            })
+        return finish(outcome)
     }
 }

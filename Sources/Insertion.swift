@@ -27,6 +27,20 @@ struct EditorPosition: Equatable {
 }
 
 @MainActor enum Insertion {
+    // Web and virtualized controls can acknowledge AX writes and menu actions
+    // without delivering an input event to the editor. Use its normal paste
+    // shortcut first there. Never send a second paste after a possible write.
+    static func route(web:Bool, before:EditorPosition?, canPost:Bool,
+                      direct:() async -> Delivery?, shortcut:() async -> Delivery,
+                      menu:() async -> Delivery?) async -> Delivery {
+        let native = !web && before?.count != nil
+        if native, let result = await direct() { return result }
+        if canPost { return await shortcut() }
+        if let result = await menu() { return result }
+        if !native, let result = await direct() { return result }
+        return .blocked
+    }
+
     // A nil result is the only signal that it is safe to try Paste.
     static func direct(_ text:String, before:EditorPosition, valid:()->Bool,
                        position:()->EditorPosition?, read:(NSRange)->String?,
